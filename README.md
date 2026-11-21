@@ -21,6 +21,16 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.46.0: «Entregado hoy» para gabinete
+
+Cambio mediano. No cambia las reglas de Firebase por esta función (las reglas publicadas ya admiten los tres campos nuevos).
+
+- **Resumen de lo entregado hoy**: al entregar a Calidad **en grupo**, cuando se cierra el diálogo se abre solo «Entregado a Calidad hoy» con lo que esa persona entregó hoy (todo el día, no solo la última tanda), agrupado por frente: código, tipo, capa y PK. Se puede corregir el texto, **copiarlo**, mandarlo por **WhatsApp** o **por correo** (asunto y texto ya puestos; si el texto es largo se copia y el correo se abre solo con el asunto). Al entregar **una sola**, el aviso trae el botón «Ver lo entregado hoy (N)».
+- **Botón «Entregado hoy (N)»** en la Bandeja (Por aceptar, Observadas y En proceso), junto al buscador; solo aparece si esa persona entregó algo hoy.
+- **Quién entregó y cuándo**: cada entrega guarda `entregadoPor`, `entregadoNombre` y `entregadoEn` (hora del servidor; la «fecha de entrega» que elige la persona no cambia). Lo de hoy se lee con una sola consulta al abrir la Bandeja y al abrir el resumen, sin escucha permanente; lo entregado en la sesión sale aunque no haya señal.
+- **Reglas de Firebase, fase 2 (publicadas el 21/11/2026)**: campo solo puede tocar en el resumen la fila del registro suyo que nombra en `u`, con su estado, y solo crea registros con los campos de la app y lo de gabinete vacío. Una app anterior a la 1.45.1 ya no puede guardar desde campo. Batería del emulador: 162 casos.
+- Pruebas: `prueba61` (43 revisiones). Las pruebas 5, 28, 31 y 33 cierran el resumen después de entregar en grupo.
+
 ## Versión 1.45.3: fuera lo que sobra (limpieza, parte 2)
 
 Cambio mínimo: la app hace y se ve exactamente igual (603 pantallas comparadas en su HTML y en capturas, 4 roles, computadora y celular; 27 escrituras idénticas). No cambia las reglas de Firebase.

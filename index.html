@@ -2073,7 +2073,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.45.3";
+const VERSION_APP = "1.46.0";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -3562,6 +3562,10 @@ async function irSuperficies(r) {
 // Día «AAAA-MM-DD» en hora local: la base de hoyISO y fISO (los nombres de archivo y respaldos usan toISOString, en UTC, a propósito)
 const diaDe = v => { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : ""; };
 const diaCorto = iso => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d).toLocaleDateString("es-PE", { weekday: "short" }).replace(".", ""); return `${t.charAt(0).toUpperCase() + t.slice(1)} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`; };
+// Nombre del frente para los resúmenes («Presa Principal – Oeste»; si el frente ya empieza con la estructura, solo el frente)
+const frenteDe = r => { const e = nom(L.est(r.estructuraId)), f = nom(L.sub(r.subestructuraId)); return e && f && !f.toLowerCase().startsWith(e.toLowerCase()) ? `${e} – ${f}` : f || e || "Sin frente"; };
+// Copia el texto de un cuadro (con el respaldo de seleccionar y copiar si el navegador no deja)
+async function copiarDe(ta, aviso) { try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); document.execCommand?.("copy"); } toast(aviso); }
 function textoResumen(regs) {
   const rs = regs.filter(r => r.estado !== "X" && !r.borrado).sort((a, b) => (toDate(a.fechaCampo)?.getTime() || 0) - (toDate(b.fechaCampo)?.getTime() || 0));
   const dias = [...new Set(rs.map(r => diaDe(r.fechaCampo)).filter(Boolean))].sort();
@@ -3569,7 +3573,7 @@ function textoResumen(regs) {
   const anio = dias.length ? dias.at(-1).slice(0, 4) : String(new Date().getFullYear());
   const cab = `*Liberaciones TSF3*\n${quien ? quien + " · " : ""}${dias.length ? dias.map(diaCorto).join(", ") + "/" + anio : "Sin registros"}`;
   if (!rs.length) return cab + "\n\nSin registros en ese periodo.";
-  const frente = r => { const e = nom(L.est(r.estructuraId)), f = nom(L.sub(r.subestructuraId)); return e && f && !f.toLowerCase().startsWith(e.toLowerCase()) ? `${e} – ${f}` : f || e || "Sin frente"; };
+  const frente = frenteDe;
   const linea = r => {
     const largo = r.pkInicio != null && r.pkFin != null ? r.pkFin - r.pkInicio : 0;
     const est = r.numero ? r.numero + masCodigos(r).replace(/<[^>]+>/g, "") + (r.estado === "EC" ? " entregado" : r.estado === "OB" ? " observado" : "") : (ESTADOS[r.estado] || r.estado) + (seguimientoDe(r) ? " · " + SEGUIM[seguimientoDe(r)][0].toLowerCase() : "");
@@ -3604,8 +3608,63 @@ function abrirResumenWsp(filtrados, hayFiltro) {
   const ta = d.querySelector("#dWsp");
   const llenar = () => { ta.value = textoResumen(regsPeriodo()); ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.5) + "px"; };
   d.querySelector(".wsp-per").addEventListener("click", e => { const c = e.target.closest("[data-per]"); if (!c) return; per = c.dataset.per; d.querySelector(".wsp-per").innerHTML = chips(); llenar(); });
-  d.querySelector("#dWspCopiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value); toast("Resumen copiado"); } catch (_) { ta.select(); document.execCommand?.("copy"); toast("Resumen copiado"); } });
+  d.querySelector("#dWspCopiar").addEventListener("click", () => copiarDe(ta, "Resumen copiado"));
   llenar();
+}
+/* ---------- «Entregado hoy»: lo que esta persona (gabinete) entregó a Calidad hoy, para copiar o mandar por correo ----------
+   Lo entregado en esta sesión queda en memoria (sale aunque no haya señal). El resto se lee de Firebase al abrir el resumen y una vez al
+   abrir la Bandeja: rango solo sobre entregadoEn (sin índice compuesto) y la persona se filtra aquí; sin escucha permanente. */
+const ENT = { dia: "", email: "", mem: new Map(), srv: null, leyendo: false, intento: 0 };
+const entVigente = () => { const k = hoyISO(); if (ENT.dia !== k || ENT.email !== S.email) Object.assign(ENT, { dia: k, email: S.email, mem: new Map(), srv: null, leyendo: false, intento: 0 }); };
+const esEntHoy = r => ["EC", "VC"].includes(r.estado) && !r.borrado && r.entregadoPor === S.email && diaDe(r.entregadoEn) === hoyISO();
+function entLista() { entVigente(); const m = new Map(); (ENT.srv || []).filter(esEntHoy).forEach(r => m.set(r.id, r)); ENT.mem.forEach((r, id) => m.set(id, r)); return [...m.values()]; }
+// Recién entregadas por esta persona (regs ya con lo que se escribe): quedan en memoria; si la escritura falla, salen
+function entAnota(regs) { entVigente(); regs.forEach(r => ENT.mem.set(r.id, { ...r, entregadoEn: new Date() })); }
+function entQuita(regs) { regs.forEach(r => ENT.mem.delete(r.id)); }
+async function entLeer() {
+  entVigente(); const ini = new Date(); ini.setHours(0, 0, 0, 0); const fin = new Date(ini); fin.setDate(fin.getDate() + 1);
+  const sn = await Promise.race([getDocs(query(collection(db, "liberaciones"), where("entregadoEn", ">=", Timestamp.fromDate(ini)), where("entregadoEn", "<", Timestamp.fromDate(fin)))), new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), 8000))]);
+  const filas = sn.docs.map(fila); if (ENT.dia !== hoyISO()) return;
+  filas.forEach(r => ENT.mem.delete(r.id)); ENT.srv = filas; // lo que el servidor ya tiene manda sobre la copia de memoria
+}
+const entBoton = () => { const n = esGab() ? entLista().length : 0; return n ? `<button type="button" class="mini wsp-btn" id="bEnt">Entregado hoy (${n})</button>` : ""; };
+// Al abrir la Bandeja: una lectura por día y sesión (no antes de 60 s si falló) para saber cuántas lleva hoy
+function entPrecargar() {
+  entVigente(); if (!esGab() || ENT.srv || ENT.leyendo || !navigator.onLine || Date.now() - ENT.intento < 60000) return;
+  ENT.leyendo = true; ENT.intento = Date.now();
+  entLeer().catch(e => console.warn("entregado hoy", e)).finally(() => { ENT.leyendo = false; const w = $("#bEntW"); if (w && S.view === "bandeja") w.innerHTML = entBoton(); });
+}
+function textoEntregado(regs, dia = hoyISO()) {
+  const [y, m, d] = dia.split("-"), n = regs.length, quien = S.perfil?.nombre || S.user?.displayName || S.email || "";
+  const cab = `Entregado a Calidad — ${d}/${m}/${y}\n` + (n ? `${quien ? quien + " · " : ""}${n} ${n === 1 ? "liberación" : "liberaciones"}` : "Sin entregas hoy.");
+  if (!n) return cab;
+  const clave = r => codigosDe(r)[0] || "", cmp = (a, b) => clave(a).localeCompare(clave(b), "es", { numeric: true }) || a.id.localeCompare(b.id);
+  const linea = r => `• ${[codigosDe(r).join(", "), nom(L.tipo(r.tipoId)) || (r.actividad !== "LIB" ? nom(L.act(r.actividad), r.actividad) : "") || "Liberación", capaN(r), r.pkInicio != null ? rangoPk(r.pkInicio, r.pkFin) : ""].filter(Boolean).join(" · ")}`;
+  const por = new Map(); regs.forEach(r => { const f = frenteDe(r); (por.get(f) || por.set(f, []).get(f)).push(r); });
+  return [cab, ...[...por].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([f, rs]) => `${f} (${rs.length})\n` + rs.sort(cmp).map(linea).join("\n"))].join("\n\n");
+}
+function abrirEntregadoHoy() {
+  const hoy = hoyISO(); let tocado = false, d;
+  const asunto = () => { const n = entLista().length; return `Entregado a Calidad — ${hoy.split("-").reverse().join("/")} — ${n} ${n === 1 ? "liberación" : "liberaciones"}`; };
+  d = dialogo("Entregado a Calidad hoy", `<p class="muted small" id="dEntCab" style="margin:0 0 10px"></p>
+    <div class="f"><label for="dEnt">Texto <span class="opt">(puedes corregirlo antes de mandarlo)</span></label><textarea id="dEnt" name="texto" class="wsp-txt" spellcheck="false"></textarea></div>
+    <div class="actions" style="margin:10px 0 0"><button type="button" class="btn sec" id="dEntCopiar">Copiar</button><button type="button" class="btn sec" id="dEntWsp">WhatsApp</button></div>`,
+    o => {
+      const t = o.texto || ""; if (!t.trim()) return false;
+      // Un mailto: muy largo falla en algunos teléfonos y en Windows: pasado el tope se copia el texto y el correo se abre solo con el asunto
+      const url = (cuerpo) => `mailto:?subject=${encodeURIComponent(asunto())}` + (cuerpo ? `&body=${encodeURIComponent(cuerpo.replace(/\r?\n/g, "\r\n"))}` : ""), largo = url(t).length > 1800;
+      if (largo) { copiarDe(ta, "El texto es largo: ya está copiado, pégalo en el correo"); }
+      const a = document.createElement("a"); a.href = url(largo ? "" : t); a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+      return false;
+    }, "Enviar por correo", { ancho: "medio", sinFoco: true, cancelar: "Cerrar" });
+  const ta = d.querySelector("#dEnt");
+  const llenar = () => { const rs = entLista(); ta.value = textoEntregado(rs, hoy); d.querySelector("#dEntCab").textContent = `${diaCorto(hoy)}/${hoy.slice(0, 4)} · ${rs.length} ${rs.length === 1 ? "liberación" : "liberaciones"}`; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.5) + "px"; };
+  ta.addEventListener("input", () => { tocado = true; });
+  d.querySelector("#dEntCopiar").addEventListener("click", () => copiarDe(ta, "Resumen copiado"));
+  d.querySelector("#dEntWsp").addEventListener("click", () => { const t = ta.value; if (t.trim()) window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); });
+  llenar();
+  // Lo que ya está en el servidor (de otra sesión o de otro equipo) se suma al llegar, si no se tocó el texto
+  if (navigator.onLine) entLeer().then(() => { if (!tocado && d.isConnected) llenar(); const w = $("#bEntW"); if (w && S.view === "bandeja") w.innerHTML = entBoton(); }).catch(e => console.warn("entregado hoy", e));
 }
 
 /* ---------- Listas de registros ---------- */
@@ -6903,7 +6962,7 @@ function soltarCapa(id, desdeHistorial) {
 }
 const esCapaTope = id => CAPAS.length && CAPAS[CAPAS.length - 1].id === id;
 const ICON_X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-// op: { peligro, ancho: "corto" | "medio" | "ancho" (true = "ancho"), onCancel, sinFoco, cancelar, cargando }
+// op: { peligro, ancho: "corto" | "medio" | "ancho" (true = "ancho"), onCancel, alCerrar(ok) (al cerrarse, de cualquier forma), sinFoco, cancelar, cargando }
 // op.cargando: texto del botón mientras espera la respuesta («Generando código…»); d.hecho(texto) desde onOk: al salir bien,
 // el botón pasa a verde con el visto y ese texto un instante antes de cerrar (solo con animaciones; sin ellas cierra como siempre)
 function dialogo(titulo, html, onOk, okTxt = "Aceptar", op = {}) {
@@ -6914,7 +6973,7 @@ function dialogo(titulo, html, onOk, okTxt = "Aceptar", op = {}) {
   let hecho = false, ocupado = false, txtHecho = "", cierraOk = false;
   const tecla = e => { if (e.key === "Escape" && esCapaTope(capa)) { e.preventDefault(); e.stopPropagation(); cerrar(false); } };
   // Mientras muestra «hecho», cualquier forma de cerrarlo (Escape, ✕, tocar fuera) cuenta como hecho: ya se guardó
-  const cerrar = (ok, desdeHistorial) => { if (cierraOk) ok = true; if (hecho || (ocupado && !ok)) return; hecho = true; document.removeEventListener("keydown", tecla, true); soltarCapa(capa, desdeHistorial); d.classList.remove("on"); setTimeout(() => d.remove(), 200); if (!ok) op.onCancel?.();
+  const cerrar = (ok, desdeHistorial) => { if (cierraOk) ok = true; if (hecho || (ocupado && !ok)) return; hecho = true; document.removeEventListener("keydown", tecla, true); soltarCapa(capa, desdeHistorial); d.classList.remove("on"); setTimeout(() => d.remove(), 200); if (!ok) op.onCancel?.(); op.alCerrar?.(ok);
     setTimeout(MOV.correr, MOV.d * .7); }; // lo que esperaba a que se cerrara (una fila que sale) arranca ya
   d.hecho = t => { txtHecho = t || ""; };
   const capa = abrirCapa(desde => cerrar(false, desde));
@@ -6988,7 +7047,8 @@ async function generarCodigo(r, nombre, capa) {
 // De qué estados se puede pasar a cada uno: si otra persona ya movió el registro, no se pisa
 const DESDE = { OB: ["PT", "OB", "EP"], RE: ["PT", "OB"], EC: ["EP"], PT: ["OB", "EP", "RE"] };
 // Cambia el estado de uno o varios (en lotes de 150, también sin señal) y avisa con okTxt(n). Devuelve cuántos se guardaron (0 si falló).
-async function cambiarEstado(ids, datos, a, nota, okTxt) {
+// ent (solo al entregar): { accion(regs) → botón del aviso o null } — las entregadas quedan en memoria para «Entregado hoy» y, si falla, salen
+async function cambiarEstado(ids, datos, a, nota, okTxt, ent) {
   const c = await completos(ids); if (c.faltan.length) { toast(motivoFalta(c), "bad"); return 0; }
   const todos = c.regs;
   const regs = todos.filter(r => !DESDE[a] || DESDE[a].includes(r.estado)), salt = todos.length - regs.length;
@@ -7002,7 +7062,10 @@ async function cambiarEstado(ids, datos, a, nota, okTxt) {
     resumenEn(b, r.id, { ...r, ...dat, estado: a });
     hist(b, r, "estado", nota, { de: r.estado, a });
   });
-  const ok = await escribir(p, (okTxt ? okTxt(regs.length) : "Guardado") + (salt ? ` · ${salt} ${salt === 1 ? "se saltó" : "se saltaron"} (ya cambiaron de estado)` : ""), "No se pudo guardar: ");
+  const nuevas = ent ? regs.map(r => ({ ...r, ...(typeof datos === "function" ? datos(r) : datos), estado: a })) : [];
+  if (ent) entAnota(nuevas);
+  const ok = await escribir(p, (okTxt ? okTxt(regs.length) : "Guardado") + (salt ? ` · ${salt} ${salt === 1 ? "se saltó" : "se saltaron"} (ya cambiaron de estado)` : ""), "No se pudo guardar: ", { accion: ent?.accion?.(nuevas) });
+  if (ent && !ok) entQuita(nuevas);
   sal.fin(ok);
   return ok ? regs.length : 0;
 }
@@ -7272,6 +7335,11 @@ async function entregar(ids0) {
   const regs = c.regs, ids = regs.map(r => r.id), n = regs.length; if (!n) return;
   const comun = regs.length && regs.every(r => r.carpeta && r.carpeta === regs[0].carpeta) ? regs[0].carpeta : "";
   const xmls = new Map(), ej = (regs[0] && codigosDe(regs[0])[0]) || fmtNumero(123);
+  // Quién entregó y cuándo (la fecha de entrega la elige la persona y puede ser de otro día; esto es la hora real del servidor).
+  // En grupo, al cerrarse el diálogo se abre solo «Entregado hoy»; de una en una, el aviso lleva el botón «Ver lo entregado hoy (N)».
+  const quien = () => ({ entregadoPor: S.email, entregadoNombre: S.perfil?.nombre || S.user?.displayName || S.email, entregadoEn: serverTimestamp() });
+  const entAviso = { accion: rs => n === 1 && rs.length === 1 ? { t: `Ver lo entregado hoy (${entLista().length})`, fn: abrirEntregadoHoy } : null };
+  let verHoy = false;
   const d = dialogo(n === 1 ? "Entregar a Calidad" : `Entregar ${n} a Calidad`, `<div class="grid"><div class="f"><label for="dFe">Fecha de entrega a Calidad</label><input id="dFe" name="fecha" type="date" value="${hoyISO()}" required></div><div class="f"><label for="dCargo">N° de cargo <span class="opt">(opcional)</span></label><input id="dCargo" name="cargo" placeholder="Ej. 2025-11-06-01"></div></div>${campoCarpeta(comun)}
     <div class="f xml-ent"><span class="flabel">Superficie liberada (XML)</span>
       <label class="upbtn"><input type="file" id="dXml" accept=".xml,text/xml,application/xml" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>Subir XML</label>
@@ -7286,10 +7354,10 @@ async function entregar(ids0) {
       recordarCarpeta(carpeta);
       const nota = [o.cargo ? "Cargo " + o.cargo : "", carpeta ? "Carpeta: " + carpeta : ""].filter(Boolean).join(" · ");
       // Sin carpeta no se escribe: una entrega en grupo no borra la que ya tenía cada registro
-      return guardarSupEntrega(regs, xmls).then(ok => !ok ? false : cambiarEstado(ids, r => ({ fechaEntrega: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), numeroCargo: o.cargo, ...(carpeta ? { carpeta } : {}),
+      return guardarSupEntrega(regs, xmls).then(ok => !ok ? false : cambiarEstado(ids, r => ({ fechaEntrega: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), numeroCargo: o.cargo, ...quien(), ...(carpeta ? { carpeta } : {}),
         xmlEntrega: (xmls.get(r.id) || []).map(x => ({ archivo: x.archivo, superficie: x.nombre, codigo: x.codigo, supId: x.supId || "", subId: r.subestructuraId || "", grupo: x.grupo || "" })) }),
-        "EC", (nota ? nota + " · " : "") + "XML: " +regs.map(r => (xmls.get(r.id) || []).map(x => x.archivo).join(", ")).filter(Boolean).join(" · "), k => `${k} ${k === 1 ? "entregada" : "entregadas"} a Calidad`).then(k => { if (!k) return false; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); S.bandeja.sel.clear(); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids); }));
-    }, "Entregar", { cargando: "Entregando…" });
+        "EC", (nota ? nota + " · " : "") + "XML: " +regs.map(r => (xmls.get(r.id) || []).map(x => x.archivo).join(", ")).filter(Boolean).join(" · "), k => `${k} ${k === 1 ? "entregada" : "entregadas"} a Calidad`, entAviso).then(k => { if (!k) return false; verHoy = n > 1; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); S.bandeja.sel.clear(); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids); }));
+    }, "Entregar", { cargando: "Entregando…", alCerrar: () => { if (verHoy) { verHoy = false; setTimeout(abrirEntregadoHoy, MOV.d * 1.7); } } });
   const ul = d.querySelector("#dXmlL"), er = d.querySelector("#dXmlE");
   const pintarX = () => {
     ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? `<span class="xml-ok">✓ ${l.map(x => esc(x.nombre)).join(", ")}</span><small>${esc([...new Set(l.map(x => x.archivo))].join(", "))}</small>` : '<span class="xml-falta">Falta XML</span>'}</li>`; }).join("");
@@ -7391,11 +7459,12 @@ async function escribir(p, ok, mal, o = {}) {
     const lento = setTimeout(() => toast(`Guardando… la señal está lenta. No cierres la app hasta que diga «${ok}».`, "pend"), 8000);
     try { await p; clearTimeout(lento); toast(ok); return true; } catch (e) { clearTimeout(lento); err(e); return false; }
   }
-  if (!navigator.onLine) { p.catch(err); toast(ok + " · se subirá cuando haya señal", "pend"); return true; }
+  // o.accion = { t, fn }: botón en el aviso (p. ej. «Ver lo entregado hoy»)
+  if (!navigator.onLine) { p.catch(err); toast(ok + " · se subirá cuando haya señal", "pend", o.accion); return true; }
   try {
     const r = await Promise.race([p.then(() => "ok"), new Promise(res => setTimeout(() => res("lento"), 8000))]);
-    if (r === "lento") { p.catch(err); toast(ok + " · se subirá cuando haya señal", "pend"); return true; }
-    toast(ok); return true;
+    if (r === "lento") { p.catch(err); toast(ok + " · se subirá cuando haya señal", "pend", o.accion); return true; }
+    toast(ok, "", o.accion); return true;
   } catch (e) { err(e); return false; }
 }
 // Todos los lotes se arman y se mandan a la vez (sin señal quedan en cola; en serie, el 2.º no se encolaría hasta que el 1.º confirme).
@@ -7810,7 +7879,7 @@ function pintarBandeja() {
   <p class="lead">Lo que llega de campo. Al aceptar se genera el código único para el protocolo; luego se entrega a Calidad.</p>
   ${tabsBandeja(t)}
   ${colFil ? `<div class="rgrid"><aside class="card fcol" id="bFil" aria-label="Filtros">${colFiltros(F, C, KB, false)}</aside><div class="rmain">` : ""}
-  <div class="tools"><input class="search" id="bq" type="search" placeholder="Buscar N°, PK, tipo, frente, topógrafo…" value="${esc(B.q)}" aria-label="Buscar">
+  <div class="tools"><input class="search" id="bq" type="search" placeholder="Buscar N°, PK, tipo, frente, topógrafo…" value="${esc(B.q)}" aria-label="Buscar"><span id="bEntW" style="display:contents">${entBoton()}</span>
     ${colFil ? "" : `<select id="bFr" aria-label="Frente" class="bsel">${opcionesFrente(lstF(F.sub).length === 1 ? F.sub : "", lstF(F.sub).length > 1 ? `${lstF(F.sub).length} frentes` : "Todos los frentes")}</select>
     <select id="bTopo" aria-label="Topógrafo" class="bsel"><option value="">${lstF(F.topo).length > 1 ? `${lstF(F.topo).length} topógrafos` : "Todos los topógrafos"}</option>${S.listas.topografos.filter(x => x.activo !== false).map(x => `<option value="${esc(x.id)}" ${F.topo === x.id ? "selected" : ""}>${esc(x.id)} · ${esc(x.nombre)}</option>`).join("")}</select>`}
     ${puedeCol ? `<button type="button" class="mini" id="bFacT" aria-pressed="${colFil}">${colFil ? "Ocultar filtros" : `Filtros${nFil ? ` (${nFil})` : ""}`}</button>` : ""}${nFil || B.q ? '<button type="button" class="btn-txt" id="bLimpiar">Limpiar</button>' : ""}</div>
@@ -7833,6 +7902,8 @@ function pintarBandeja() {
     catch (er) { toast("No se pudo cargar: " + errGuardar(er), "bad"); e.target.disabled = false; } });
   $(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-bt]"); if (b) { const otra = b.dataset.bt !== B.tab; MOV.cortar(); B.tab = b.dataset.bt; B.sel.clear(); B.ver = PAG_LISTA; B.cur = ""; guardarBandeja(); pintarBandeja(); if (otra) MOV.entrar($("#blist"), 4); } });
   buscadorDiferido($("#bq"), v => { B.q = v; }, pintarBandeja, () => S.view === "bandeja");
+  $("#bEntW")?.addEventListener("click", e => { if (e.target.closest("#bEnt")) abrirEntregadoHoy(); });
+  entPrecargar();
   $("#bFr")?.addEventListener("change", e => { F.sub = e.target.value; guardarBandeja(); pintarBandeja(); });
   $("#bFacT")?.addEventListener("click", () => { ls.set("lib.facOff", !ls.get("lib.facOff", false)); pintarBandeja(); });
   $("#bChips")?.addEventListener("click", e => { const c = e.target.closest("[data-bquitar]"); if (c) { F[c.dataset.bquitar] = ""; guardarBandeja(); pintarBandeja(); } });

@@ -103,6 +103,8 @@ let b;
   await subirXml(p, [supXml(cod1, 'uno.xml'), supXml(cod2, 'dos.xml')]);
   await p.click('.dlg.on [type=submit]');
   await esperar(p, ids => ids.every(id => window.__fakeStore()['liberaciones/' + id]?.estado === 'EC'), [r1.id, r2.id]);
+  // Tras entregar en grupo se abre solo «Entregado hoy» (1.46.0): se cierra para seguir
+  await p.waitForSelector('#dEnt'); await p.click('.dlg.on [data-x]:not(.dlg-x)'); await p.waitForTimeout(350);
   let st = await store(p);
   ok([r1.id, r2.id].every(id => st['liberaciones/' + id].estado === 'EC' && st['liberaciones/' + id].carpeta === undefined), 'los dos se entregan a Calidad sin carpeta (es opcional)');
   ok([r1.id, r2.id].every(id => (st['liberaciones/' + id].xmlEntrega || []).length === 1), 'cada uno con su XML de superficie');

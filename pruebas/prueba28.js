@@ -88,6 +88,8 @@ const esperarEstado = (p, ids, est) => p.waitForFunction(([ids, est]) => ids.eve
   await subirXml(p, [supXml('SKT-TOP-02689'), supXml('SKT-TOP-02686', 'ya-entregada.xml')]);
   ok(/SKT-TOP-02686 y no es el mismo código de ninguna de las liberaciones que entregas/.test(await errXml(p)), 'la superficie de otra liberación no se mezcla');
   await p.click('.dlg.on [type=submit]'); await esperarEstado(p, ['ep2', 'ep3'], 'EC');
+  // Tras entregar en grupo se abre solo «Entregado hoy» (1.46.0): se cierra para seguir
+  await p.waitForSelector('#dEnt'); await p.click('.dlg.on [data-x]:not(.dlg-x)'); await p.waitForTimeout(350);
   st = await store(p);
   ok(['ep2', 'ep3'].every(id => st['liberaciones/' + id].estado === 'EC' && st['liberaciones/' + id].xmlEntrega[0].codigo === st['liberaciones/' + id].numero), 'las dos se entregan, cada una con su propio XML');
 

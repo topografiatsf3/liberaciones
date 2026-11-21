@@ -57,6 +57,8 @@ let b;
   ok((await p.inputValue('.dlg.on #dCarpeta')) === '', 'con carpetas distintas el campo queda vacío');
   await subirXml(p, [supXml('SKT-TOP-02688', 'ep2.xml'), supXml('SKT-TOP-02689', 'ep3.xml')]);
   await p.click('.dlg.on [type=submit]'); await esperar(p, () => ['ep2', 'ep3'].every(id => window.__fakeStore()['liberaciones/' + id]?.estado === 'EC'));
+  // Tras entregar en grupo se abre solo «Entregado hoy» (1.46.0): se cierra para seguir
+  await p.waitForSelector('#dEnt'); await p.click('.dlg.on [data-x]:not(.dlg-x)'); await p.waitForTimeout(350);
   st = await store(p);
   ok(st['liberaciones/ep2'].estado === 'EC' && st['liberaciones/ep2'].carpeta === 'OneDrive\\Cargo 5', 'entregar en grupo sin carpeta no borra la que ya tenía');
   ok(/No hay liberaciones en proceso/.test(await p.textContent('#blist')), 'la pestaña vacía dice «No hay liberaciones en proceso»');

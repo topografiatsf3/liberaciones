@@ -85,6 +85,8 @@ async function registrar(p, o) {
   await p.fill('#dCarpeta', 'https://contoso-my.sharepoint.com/:f:/g/personal/cargo77');
   await p.setInputFiles('.dlg.on #dXml', [supXml('SKT-TOP-02690'), supXml('SKT-TOP-02691')]); await p.waitForSelector('.dlg.on .xml-ok >> nth=1');
   await p.screenshot({ path: OUT + '/03-entregar.png' }); await p.click('.dlg button[type=submit]'); await p.waitForTimeout(600);
+  // Tras entregar en grupo se abre solo «Entregado hoy» (1.46.0): se cierra para seguir
+  await p.waitForSelector('#dEnt'); await p.click('.dlg.on [data-x]:not(.dlg-x)'); await p.waitForTimeout(350);
   ok((await p.textContent('#toast')).includes('2 entregadas'), '2 entregadas a Calidad');
   ok((await p.evaluate(() => Object.values(window.__fakeStore()).filter(x => x.estado === 'EC' && x.carpeta === 'https://contoso-my.sharepoint.com/:f:/g/personal/cargo77').length)) === 2, 'las 2 guardan la carpeta de OneDrive');
   ok((await p.textContent('#blist')).includes('No hay liberaciones en proceso'), 'bandeja «En proceso» vacía');
