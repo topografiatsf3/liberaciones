@@ -108,6 +108,29 @@ service cloud.firestore {
       return (ahora == antes && request.resource.data.get('protocolos', null) == resource.data.get('protocolos', null))
         || (antes == '' && codigoNuevo(ahora));
     }
+    // D7 · Al crear desde campo, solo los campos que escribe la app (guardar en index.html: 1.45.0 y la siguiente) y lo de
+    // gabinete vacío. «visto» y «procesado» nacen en false (levantamientos y aspas, desde la 1.45.0); «detalle», solo si hay.
+    function creaComoCampo() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['actividad', 'fechaCampo', 'topografoId', 'equipo', 'estructuraId', 'subestructuraId', 'elementoId', 'tipoId', 'detalle',
+          'pkInicio', 'pkFin', 'cota', 'capa', 'area', 'descripcion', 'observaciones', 'linksCsv', 'linksFotos', 'archivos', 'solapaCon',
+          'editadoEn', 'editadoPor', 'visto', 'procesado',
+          'numero', 'nombreLiberacion', 'generadoPor', 'estado', 'notaObservacion', 'fechaLiberacion', 'fechaEntrega', 'numeroCargo',
+          'creadoEn', 'creadoPor', 'creadoNombre', 'origen'])
+        && d.get('nombreLiberacion', '') == '' && d.get('generadoPor', '') == '' && d.get('numeroCargo', '') == '' && d.get('notaObservacion', '') == ''
+        && d.get('fechaLiberacion', null) == null && d.get('fechaEntrega', null) == null
+        && d.get('visto', false) == false && d.get('procesado', false) == false;
+    }
+    // D1 · Resumen: campo solo toca la fila del registro suyo que va en el mismo envío («u» = id de ese registro), y con su estado
+    function filaPropia() {
+      let u = request.resource.data.get('u', '');
+      let antes = resource == null ? {} : resource.data.get('r', {});
+      let lib = /databases/$(database)/documents/liberaciones/$(u);
+      return u is string && u != ''
+        && request.resource.data.r.diff(antes).affectedKeys().hasOnly([u])
+        && existsAfter(lib) && getAfter(lib).data.creadoPor == email()
+        && (!(u in request.resource.data.r) || request.resource.data.r[u][4] == getAfter(lib).data.estado);
+    }
     function member()  { return isOwner() || hasRol(['topografo', 'operario', 'gabinete', 'jefe', 'admin']); }
 
     // Cuentas con acceso (id = correo en minúsculas)
@@ -160,16 +183,15 @@ service cloud.firestore {
     match /capas/{id}      { allow read: if member(); allow write: if isConf(); }
     // Resumen por frente para el panel (se actualiza junto con cada registro).
     // Campo solo agrega o actualiza sus filas: no puede vaciarlo, borrarlo ni llenarlo de golpe.
-    // Campo puede mandar además «u» (el id del registro cuya fila toca; la app lo manda desde la versión que sigue a la 1.45.0). No se exige:
-    // en la fase 2 de la auditoría (cuando todos tengan esa versión) solo podrá cambiar esa fila y si el registro es suyo.
+    // FASE 2 (D1): campo manda «u» (el id del registro cuya fila toca) y solo puede cambiar esa fila, de un registro suyo y con su estado.
     match /resumen/{id} {
       allow read: if member();
       allow create: if isGab() || isConf() || (writer()
-        && request.resource.data.keys().hasOnly(['r', 'u']) && request.resource.data.r.size() <= 200);
+        && request.resource.data.keys().hasOnly(['r', 'u']) && request.resource.data.r.size() <= 200 && filaPropia());
       allow update: if isGab() || isConf() || (writer()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r', 'u'])
         && request.resource.data.r.size() >= resource.data.r.size() - 1
-        && request.resource.data.r.size() <= resource.data.r.size() + 200);
+        && request.resource.data.r.size() <= resource.data.r.size() + 200 && filaPropia());
       allow delete: if isConf();
     }
 
@@ -190,7 +212,8 @@ service cloud.firestore {
         && request.resource.data.creadoPor == email()
         && request.resource.data.estado in ['PT', 'NA']
         && request.resource.data.numero == ''
-        && request.resource.data.origen == 'app');
+        && request.resource.data.origen == 'app'
+        && creaComoCampo());
 
       // El administrador edita todo. Gabinete cambia estados, códigos y la capa, sin tocar lo registrado
       // en campo, y a la papelera solo manda lo que aún no tiene código. Jefe: el histórico importado y la papelera. El topógrafo solo lo suyo mientras
