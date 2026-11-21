@@ -15,8 +15,10 @@ const errores = [];
 const ok = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1; } else console.log('ok  -', m); return !!c; };
 const ANTES = process.env.ANTES ? fs.readFileSync(process.env.ANTES, 'utf8') : execFileSync('git', ['show', 'b7f54cd:index.html'], { cwd: path.join(__dirname, '..'), maxBuffer: 64e6 }).toString('utf8');
 const PALETA = ['#2f6fb5', '#d9731a', '#2e8b57', '#8e5bb5', '#c2415d', '#1a9aa8', '#a8892b', '#7a4f2c', '#5a6fd0', '#6aa12a', '#d1479f', '#5a6b73', '#b5382a'];
-// Lo mismo que hace la app: FNV-1a del id del tipo, módulo el largo de la paleta
-const defTipo = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return PALETA[(h >>> 0) % PALETA.length]; };
+// Lo mismo que hace la app: FNV-1a del id del tipo, módulo el largo de la paleta; si ese color ya lo tiene otro tipo, el siguiente libre (por orden de id)
+const hashTipo = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % PALETA.length; };
+const defDe = ids => { const m = {}, usados = new Set(); for (const k of [...ids].sort()) { let i = hashTipo(k), v = 0; while (usados.has(i) && v < PALETA.length) { i = (i + 1) % PALETA.length; v++; } usados.add(i); m[k] = PALETA[i]; } return m; };
+const defTipo = (id, ids = ['filtro1', 'filtro2', 'geotextil', 'transicion']) => defDe(ids)[id];
 const ahora = Date.now();
 const reg = extra => ({ actividad: 'LIB', estado: 'PT', creadoPor: 'operario@gmail.com', origen: 'app', estructuraId: 'pp', subestructuraId: 'pp-oeste', elementoId: 'mt', tipoId: 'filtro1', capa: 'Capa 11', topografoId: 'GN', equipo: 'ET', pkInicio: 0, pkFin: 15, descripcion: 'Registro de prueba', fechaCampo: { __ts: ahora - 36e5 }, creadoEn: { __ts: ahora - 36e5 }, editadoEn: { __ts: ahora - 36e5 }, archivos: [], ...extra });
 const TIPOS = [['filtro1', 'Relleno de filtro 1'], ['filtro2', 'Relleno de filtro 2'], ['geotextil', 'Geotextil'], ['transicion', 'Transición']];
@@ -82,7 +84,7 @@ const S1 = 'pp-oeste~0-000-0-015-stn-f1-skt-top-02360';
   const esp = { [S1]: defTipo('filtro1'), [SID('SKT-TOP-90002')]: defTipo('filtro2'), [SID('SKT-TOP-90003')]: defTipo('geotextil'), [SID('SKT-TOP-90004')]: defTipo('filtro1') };
   const tipoDe = { [S1]: 'Relleno de filtro 1', [SID('SKT-TOP-90002')]: 'Relleno de filtro 2', [SID('SKT-TOP-90003')]: 'Geotextil', [SID('SKT-TOP-90004')]: 'Relleno de filtro 1' };
   const obs = SID('SKT-TOP-90002'); // r2 es «Observado»
-  ok(new Set(['filtro1', 'filtro2', 'geotextil', 'transicion'].map(defTipo)).size >= 3, `los colores por defecto salen de la paleta fija (${['filtro1', 'filtro2', 'geotextil', 'transicion'].map(defTipo).join(' ')})`);
+  ok(new Set(['filtro1', 'filtro2', 'geotextil', 'transicion'].map(x => defTipo(x))).size === 4, `los colores por defecto salen de la paleta fija y no se repiten (${['filtro1', 'filtro2', 'geotextil', 'transicion'].map(x => defTipo(x)).join(' ')})`);
 
   // Planta real
   await modo(p, 'real'); await p.waitForSelector('#mPlan .rlib');

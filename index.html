@@ -6508,7 +6508,15 @@ function supsGrupo() {
    El tipo guarda su color en listas/tipos (campo «color»); si nadie lo eligió sale de esta paleta fija, según el id del tipo
    (no su posición) para que no cambie al ordenar ni al agregar tipos. Todos pasan de 3:1 sobre el fondo del plano. */
 const PALETA_TIPOS = ["#2f6fb5", "#d9731a", "#2e8b57", "#8e5bb5", "#c2415d", "#1a9aa8", "#a8892b", "#7a4f2c", "#5a6fd0", "#6aa12a", "#d1479f", "#5a6b73", "#b5382a"];
-const colorTipoDef = id => { let h = 2166136261; for (const c of String(id || "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return PALETA_TIPOS[(h >>> 0) % PALETA_TIPOS.length]; };
+const hashTipo = id => { let h = 2166136261; for (const c of String(id || "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % PALETA_TIPOS.length; };
+// A cada tipo le toca el color de su id; si otro ya lo ocupa, el siguiente libre: mientras haya colores no se repiten. Se recorren por id
+// (no por posición) y solo se recalcula si cambia la lista de tipos; con más tipos que colores, los que sobran repiten el de su id.
+let colDef = { firma: null, m: new Map() };
+const colorTipoDef = id => {
+  const ids = S.listas.tipos.map(t => t.id).sort(), firma = ids.join("|"), N = PALETA_TIPOS.length;
+  if (colDef.firma !== firma) { const m = new Map(), usados = new Set(); for (const k of ids) { let i = hashTipo(k), v = 0; while (usados.has(i) && v < N) { i = (i + 1) % N; v++; } if (v < N) usados.add(i); else i = hashTipo(k); m.set(k, PALETA_TIPOS[i]); } colDef = { firma, m }; }
+  return colDef.m.get(id) || PALETA_TIPOS[hashTipo(id)];
+};
 const colorTipo = id => { if (!id) return TOK.muted; const c = L.tipo(id)?.color; return /^#[0-9a-f]{6}$/i.test(c || "") ? c.toLowerCase() : colorTipoDef(id); };
 const colorPor = () => (S.panel.mColor ??= ls.get("lib.mColor", "tipo")) === "estado" ? "estado" : "tipo";
 const colorMod = x => colorPor() === "estado" ? colorSup(x) : colorTipo(x.tipoId);
