@@ -1325,7 +1325,13 @@ body:has(#gate:not([hidden])) .mudanza{bottom:calc(18px + env(safe-area-inset-bo
 .tygrp{display:flex;align-items:baseline;gap:10px;padding:14px 0 6px;border-top:1px solid var(--line)}
 .tygrp:first-child{border-top:0;padding-top:4px}
 .tygrp b{font-family:var(--f-disp);font-size:14.5px}
-.tyrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:6px 0}
+.tyrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:10px;align-items:center;padding:6px 0}
+/* Color de cada tipo en el Modelo 2D: la propia muestra es el selector; «↺» vuelve al de la paleta */
+.tycol{display:inline-flex;align-items:center;gap:4px}
+.tycol input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--surface);cursor:pointer}
+.tycol-x{min-width:44px}.tycol-x[hidden]{display:none}
+.tsw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;border:1px solid rgba(17,28,25,.3)}
+.mbar .seg-l{font-size:13px;font-weight:600;color:var(--muted);margin-left:8px}
 .tyuso{white-space:nowrap;min-width:80px;text-align:right}
 .tymas{font-size:18px;letter-spacing:1px;min-width:44px}
 .tyord{grid-template-columns:64px minmax(0,1fr) auto;border-top:1px solid var(--line);padding:8px 0}
@@ -1353,8 +1359,11 @@ body:has(#gate:not([hidden])) .mudanza{bottom:calc(18px + env(safe-area-inset-bo
   .elgrp{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
   .elgrp>input{grid-column:1/-1}
   .ty-add2{padding-left:0}
-  .tyrow{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px}
-  .tyrow>input[data-k="nom"]{grid-column:1/-1}
+  .tyrow{grid-template-columns:minmax(0,1fr) auto auto auto;row-gap:4px}
+  .tyrow>input[data-k="nom"]{grid-column:1/4}
+  .tyrow>.tycol{grid-column:4;grid-row:1}
+  .tyrow>.tog{grid-column:3}
+  .tyrow>.tymas{grid-column:4}
   .tyuso{text-align:left;min-width:0}
   .tyord{grid-template-columns:56px minmax(0,1fr) auto}
   .nv-sel{max-width:none;flex:1 1 100%;min-height:44px}
@@ -6374,7 +6383,7 @@ function dibujarPlantaReal() {
     out.push(`<path d="${dBase}" fill="url(#hFal)" fill-rule="evenodd" stroke="${TOK.faltaBorde}" stroke-width="1.6" ${ve}/>`);
   }
   // Liberaciones: dentro del borde con el color de su estado; fuera, rayadas en ámbar
-  const cuerpo = libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="${rellenoSup(o.x)}" fill-opacity="${P.mSel === o.x.id ? 1 : .92}" stroke="${P.mSel === o.x.id ? TOK.ink : "#fff"}" stroke-width="${P.mSel === o.x.id ? 2.4 : 1}" ${ve}><title>${esc(o.x.codigo || o.x.nombre)} · ${fmtM2(o.x.area)}</title></path>`).join("");
+  const cuerpo = libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="${rellenoMod(o.x)}" fill-opacity="${P.mSel === o.x.id ? 1 : .92}" stroke="${P.mSel === o.x.id ? TOK.ink : "#fff"}" stroke-width="${P.mSel === o.x.id ? 2.4 : 1}" ${ve}><title>${esc(o.x.codigo || o.x.nombre)} · ${fmtM2(o.x.area)}${tituloMod(o.x)}</title></path>`).join("");
   if (an.length) out.push(`<g clip-path="url(#cBase)">${cuerpo}</g><g mask="url(#mFue)">${libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="url(#hFue)" stroke="${TOK.fueraBorde}" stroke-width="1" stroke-dasharray="4 3" ${ve}/>`).join("")}</g>`);
   else out.push(cuerpo);
   // Cruces entre liberaciones de la misma capa
@@ -6406,7 +6415,7 @@ function dibujarPlantaReal() {
   const nx = Math.sin(rot.ang), ny = -Math.cos(rot.ang) * ex, nl = Math.hypot(nx, ny) || 1;
   if (P.mVB && Math.abs(P.mVB[2] / P.mVB[3] - W / H) > 0.01) P.mVB = null;
   const vb = P.mVB || [0, 0, W, H];
-  box.innerHTML = `<svg id="mReal" viewBox="${vb.join(" ")}" width="100%" height="${H}" role="img" aria-label="Planta real de la capa"><defs>${PAT_OBS}${defs.join("")}</defs>${out.join("")}</svg>
+  box.innerHTML = `<svg id="mReal" viewBox="${vb.join(" ")}" width="100%" height="${H}" role="img" aria-label="Planta real de la capa"><defs>${PAT_OBS}${patObsTipos()}${defs.join("")}</defs>${out.join("")}</svg>
     <svg class="norte" viewBox="-20 -20 40 46" aria-label="Norte"><g transform="rotate(${(Math.atan2(nx / nl, -ny / nl) * 180 / Math.PI).toFixed(1)})"><path d="M0,-15 L6,6 L0,2 L-6,6Z" fill="${TOK.ink}"/></g><text x="0" y="22" text-anchor="middle">N</text></svg>
     <div class="mcoord" id="mCoord" hidden></div>`;
   box._t = { W, H, rot, X, Y, k, ex, ox, oy, x0, y0, marcasPk, fPk: 0 };
@@ -6551,6 +6560,7 @@ function pintarModelo() {
     if (e.target.closest("[data-vercapas]")) { const c = $("#mCapas .capl"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "start" }); c.classList.add("resalta"); setTimeout(() => c.classList.remove("resalta"), 1400); } return; }
     const t = e.target.closest("[data-sid]"); if (t && !e.target.closest("#mPlan")) { editarSuperficie(t.dataset.sid); return; }
     if (e.target.closest("#mSec")) return;
+    const cp = e.target.closest("[data-colpor]"); if (cp) { P.mColor = cp.dataset.colpor === "estado" ? "estado" : "tipo"; ls.set("lib.mColor", P.mColor); dibujarModelo(); $(`#mBody [data-colpor="${P.mColor}"]`)?.focus(); return; }
     const mo = e.target.closest("[data-modo]"); if (mo) { P.mModo = mo.dataset.modo; ls.set("lib.mModo", P.mModo); P.mVB = null; dibujarModelo(); return; }
     if (e.target.closest("[data-full]")) { pantallaCompleta(!P.mFull); return; }
     if (e.target.closest("[data-lat]")) { alternarLateral(); return; }
@@ -6579,6 +6589,47 @@ function supsGrupo() {
   const P = S.panel, res = MOD.res[P.subId] || {};
   const todas = Object.entries(res).map(([id, a]) => supDeRes(id, a));
   return { todas, vis: P.mGrupo ? todas.filter(x => x.grupo === P.mGrupo) : todas };
+}
+/* Color de las liberaciones en el Modelo 2D: por tipo (como en Civil 3D, cada estilo con su color) o por estado.
+   El tipo guarda su color en listas/tipos (campo «color»); si nadie lo eligió sale de esta paleta fija, según el id del tipo
+   (no su posición) para que no cambie al ordenar ni al agregar tipos. Todos pasan de 3:1 sobre el fondo del plano. */
+const PALETA_TIPOS = ["#2f6fb5", "#d9731a", "#2e8b57", "#8e5bb5", "#c2415d", "#1a9aa8", "#a8892b", "#7a4f2c", "#5a6fd0", "#6aa12a", "#d1479f", "#5a6b73", "#b5382a"];
+const hashTipo = id => { let h = 2166136261; for (const c of String(id || "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % PALETA_TIPOS.length; };
+// A cada tipo le toca el color de su id; si otro ya lo ocupa, el siguiente libre: mientras haya colores no se repiten. Se recorren por id
+// (no por posición) y solo se recalcula si cambia la lista de tipos; con más tipos que colores, los que sobran repiten el de su id.
+let colDef = { firma: null, m: new Map() };
+const colorTipoDef = id => {
+  const ids = S.listas.tipos.map(t => t.id).sort(), firma = ids.join("|"), N = PALETA_TIPOS.length;
+  if (colDef.firma !== firma) { const m = new Map(), usados = new Set(); for (const k of ids) { let i = hashTipo(k), v = 0; while (usados.has(i) && v < N) { i = (i + 1) % N; v++; } if (v < N) usados.add(i); else i = hashTipo(k); m.set(k, PALETA_TIPOS[i]); } colDef = { firma, m }; }
+  return colDef.m.get(id) || PALETA_TIPOS[hashTipo(id)];
+};
+const colorTipo = id => { if (!id) return TOK.muted; const c = L.tipo(id)?.color; return /^#[0-9a-f]{6}$/i.test(c || "") ? c.toLowerCase() : colorTipoDef(id); };
+const colorPor = () => (S.panel.mColor ??= ls.get("lib.mColor", "tipo")) === "estado" ? "estado" : "tipo";
+const colorMod = x => colorPor() === "estado" ? colorSup(x) : colorTipo(x.tipoId);
+// Con el color del tipo, el estado «Observado» se conserva: rayado en la planta (con el color del tipo) y línea cortada en la sección
+const obsTipoUsados = new Set(), esObs = x => registroDe(x.codigo)?.estado === "OB";
+function rellenoMod(x) {
+  if (colorPor() === "estado") return rellenoSup(x);
+  const c = colorTipo(x.tipoId); if (!esObs(x)) return c;
+  obsTipoUsados.add(c); return `url(#obs-${c.slice(1)})`;
+}
+const patObsTipos = () => { const s = [...obsTipoUsados].map(c => `<pattern id="obs-${c.slice(1)}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${c}"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="2"/></pattern>`).join(""); obsTipoUsados.clear(); return s; };
+const dashMod = x => colorPor() === "tipo" && esObs(x) ? ' stroke-dasharray="8 4"' : "";
+// Al pasar el cursor, el tipo y el estado (el color nunca es la única señal)
+const tituloMod = x => { if (colorPor() === "estado") return ""; const r = registroDe(x.codigo); return ` · ${nom(L.tipo(x.tipoId), "Sin tipo")} · ${r ? ESTADOS[r.estado] : "Sin registro"}`; };
+const swTipo = x => colorPor() === "tipo" ? `<i class="tsw" style="background:${colorTipo(x.tipoId)}"></i>` : "";
+const tipoTxt = x => colorPor() === "tipo" ? esc(nom(L.tipo(x.tipoId), "Sin tipo")) + " · " : "";
+const legTipoCortes = cortes => { const ts = [...new Set(cortes.filter(c => c.vis).map(c => c.x.tipoId || ""))];
+  return ts.map(t => `<span><i style="background:${colorTipo(t)}"></i>${esc(t ? nom(L.tipo(t), t) : "Sin tipo")}</span>`).join("") + (cortes.some(c => c.vis && esObs(c.x)) ? '<span class="muted">Observado: línea cortada</span>' : ""); };
+// Ajustes → Tipos: selector de color de cada tipo y «volver al color por defecto» (solo si tiene uno propio)
+const ctlColorTipo = t => { const c = colorTipo(t.id), propio = c !== colorTipoDef(t.id);
+  return `<span class="tycol"><input type="color" data-k="col" value="${esc(c)}" aria-label="Color de ${esc(t.nombre)} en el Modelo 2D" title="Color en el Modelo 2D"><button type="button" class="mini tycol-x" data-k="colx" aria-label="Volver al color por defecto de ${esc(t.nombre)}" title="Color por defecto" ${propio ? "" : "hidden"}>↺</button></span>`; };
+// Guarda el color elegido, o lo quita si es el de la paleta; el selector y «↺» de esa fila se ajustan sin repintar la lista
+function cambiarColorTipo(id, valor, fila) {
+  const v = /^#[0-9a-f]{6}$/i.test(valor || "") ? valor.toLowerCase() : "", def = colorTipoDef(id), propio = !!v && v !== def;
+  const p = cambiarTipo(id, t => { if (propio) t.color = v; else delete t.color; }, propio ? "Color del tipo guardado" : "Color del tipo por defecto", false);
+  const inp = fila?.querySelector('[data-k="col"]'), x = fila?.querySelector('[data-k="colx"]'); if (inp) inp.value = propio ? v : def; if (x) x.hidden = !propio;
+  return p;
 }
 function dibujarModelo() {
   const P = S.panel, body = $("#mBody"); if (!body) return;
@@ -6611,6 +6662,15 @@ function dibujarModelo() {
   const estados = {}; vis.forEach(x => { const r = registroDe(x.codigo); const k = r ? r.estado : "SR"; estados[k] = (estados[k] || 0) + 1; });
   const leyEst = EST_LEY.filter(k => estados[k]).map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]} (${estados[k]})</span>`).join("") + (estados.SR ? `<span><i style="background:${TOK.sinreg}"></i>Sin registro (${estados.SR})</span>` : "");
   const seg = `<div class="seg" role="group" aria-label="Tipo de planta"><button type="button" data-modo="real" aria-pressed="${real}">Planta real</button><button type="button" data-modo="des" aria-pressed="${!real}" ${eje ? "" : 'disabled title="Necesita el XML del eje"'}>Desarrollada</button></div>`;
+  // Color de las liberaciones: por tipo (la leyenda nombra los tipos presentes) o por estado (como siempre)
+  const colTipo = colorPor() === "tipo";
+  const segCol = `<span class="seg-l">Color por</span><div class="seg" role="group" aria-label="Color de las liberaciones"><button type="button" data-colpor="tipo" aria-pressed="${colTipo}">Tipo</button><button type="button" data-colpor="estado" aria-pressed="${!colTipo}">Estado</button></div>`;
+  let leyCol = leyEst;
+  if (colTipo) {
+    const nT = new Map(); vis.forEach(x => nT.set(x.tipoId || "", (nT.get(x.tipoId || "") || 0) + 1));
+    leyCol = [...nT.entries()].sort((a, b) => natural(a[0] ? nom(L.tipo(a[0]), a[0]) : "\uffff", b[0] ? nom(L.tipo(b[0]), b[0]) : "\uffff")).map(([t, n]) => `<span><i style="background:${colorTipo(t)}"></i>${esc(t ? nom(L.tipo(t), t) : "Sin tipo")} (${n})</span>`).join("")
+      + (estados.OB ? `<span><i style="background:repeating-linear-gradient(45deg,${TOK.muted} 0 4px,#fff 4px 6px)"></i>Observado (rayado)</span>` : "");
+  }
   let cab;
   if (real) {
     const m = P.mGrupo ? medidaGrupo(subId, P.mGrupo) : null, base = m?.base, r = m?.r;
@@ -6620,8 +6680,8 @@ function dibujarModelo() {
         ${r.cruce > 0.5 || r.fuera > 0.5 || m.sinContorno ? `<p class="pinfo avc-w">${r.cruce > 0.5 ? `Hay <b>${fmtM2(r.cruce)}</b> donde dos liberaciones se cruzan (contadas una sola vez). ` : ""}${r.fuera > 0.5 ? `<b>${fmtM2(r.fuera)}</b> quedan fuera del borde de la base y no cuentan. ` : ""}${m.sinContorno ? `${m.sinContorno} ${m.sinContorno === 1 ? "liberación no tiene" : "liberaciones no tienen"} contorno real (súbela de nuevo).` : ""}</p>` : ""}`
         : `<div class="mres"><span><b>${m?.n || 0}</b> ${m?.n === 1 ? "liberación" : "liberaciones"}</span>${r ? `<span><b>${fmtM2(r.total)}</b> liberados</span>` : ""}<span class="muted">Sin base: sube el XML base para ver el porcentaje.</span></div>`)
         : `<div class="mres"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"} en el frente</span><button type="button" class="linkbtn" data-vercapas>Ver el avance de cada capa</button></div>`}
-      <div class="legend">${leyEst}${P.mGrupo && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : ""}${eje ? '<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>' : ""}</div>
-      <div class="mbar">${seg}<span class="mbar-sp"></span>${P.mGrupo ? `<button type="button" class="mini" data-base>${base ? "Reemplazar base" : "Subir base"}</button>${base ? '<button type="button" class="mini warn-mini" data-quitabase>Quitar base</button>' : ""}` : '<button type="button" class="mini" data-base>Subir base de una capa</button>'}</div>
+      <div class="legend">${leyCol}${P.mGrupo && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : ""}${eje ? '<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>' : ""}</div>
+      <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span>${P.mGrupo ? `<button type="button" class="mini" data-base>${base ? "Reemplazar base" : "Subir base"}</button>${base ? '<button type="button" class="mini warn-mini" data-quitabase>Quitar base</button>' : ""}` : '<button type="button" class="mini" data-base>Subir base de una capa</button>'}</div>
       <div class="mreal" id="mPlanBox"><div id="mPlan"></div><div class="rzoom" role="group" aria-label="Acercar o alejar"><button type="button" data-rz="+" aria-label="Acercar">+</button><button type="button" data-rz="-" aria-label="Alejar">−</button><button type="button" data-rz="0" aria-label="Ver todo">Todo</button></div></div>
       <p class="nota-g">Planta real a escala, girada${eje ? " a lo largo del eje" : " según la forma de la capa"}. ${P.mFull ? "Rueda" : "Ctrl + rueda"} para acercar, arrastra para moverte y doble clic para ver todo; toca una liberación para elegirla y otra vez para ver sus datos${eje && mod ? "; toca cualquier punto para ver esa sección" : ""}.${base ? ` Base: ${esc(base.nombre || "")}.` : ""}</p>`;
   } else {
@@ -6632,8 +6692,8 @@ function dibujarModelo() {
     const area = vis.reduce((t, x) => t + (x.area || 0), 0), zs = vis.map(x => x.zMed), conDz = vis.filter(x => x.dzMed != null);
     cab = `<h2 class="chart-t">${esc(sub?.nombre || "")} · ${esc(P.mGrupo ? nomGrupo(P.mGrupo) : "todas las capas")}</h2>
       <div class="mres"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"}</span><span><b>${mts(cub)}</b> de eje (${Math.round(cub / largo * 100)}%)</span><span><b>${Math.round(area).toLocaleString("es-PE")}</b> m²</span>${zs.length === 1 ? `<span>cota media <b>${zs[0].toFixed(2)}</b></span>` : zs.length ? `<span>cota <b>${Math.min(...zs).toFixed(2)}</b> a <b>${Math.max(...zs).toFixed(2)}</b></span>` : ""}${conDz.length ? `<span>Δz medio <b>${fmtDz(r3(conDz.reduce((t, x) => t + x.dzMed, 0) / conDz.length))}</b></span>` : ""}</div>
-      <div class="legend">${leyEst}<span><i class="hatch"></i>Diseño</span><span><i style="background:var(--accent);height:3px"></i>Sección elegida</span></div>
-      <div class="mbar">${seg}<span class="mbar-sp"></span><button type="button" class="mini" data-mz="-" aria-label="Alejar" ${(P.mZoom || 1) <= 1 ? "disabled" : ""}>−</button><button type="button" class="mini" data-mz="+" aria-label="Acercar">+</button><button type="button" class="mini" data-mz="0">Todo</button></div>
+      <div class="legend">${leyCol}<span><i class="hatch"></i>Diseño</span><span><i style="background:var(--accent);height:3px"></i>Sección elegida</span></div>
+      <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span><button type="button" class="mini" data-mz="-" aria-label="Alejar" ${(P.mZoom || 1) <= 1 ? "disabled" : ""}>−</button><button type="button" class="mini" data-mz="+" aria-label="Acercar">+</button><button type="button" class="mini" data-mz="0">Todo</button></div>
       <div class="mscroll" id="mPlanBox"><div id="mPlan"></div></div>
       <p class="nota-g">Planta desarrollada: progresiva y desfase desde el eje (izquierda arriba, derecha abajo). ${P.mFull ? "Rueda" : "Ctrl + rueda"} para acercar y arrastra para moverte. Toca una liberación para ir a su sección y otra vez para ver sus datos.</p>`;
   }
@@ -6687,15 +6747,15 @@ function dibujarPlanModelo(mod, eje, vis, todas, lim) {
   // Liberaciones: la huella exacta si ya está leída; si no, el rectángulo del resumen
   const mapa = MOD.sup[P.subId] || new Map();
   vis.slice().sort((a, b) => a.pk0 - b.pk0).forEach(x => {
-    const d = mapa.get(x.id), c = colorSup(x), sel = P.mSel === x.id;
+    const d = mapa.get(x.id), c = colorMod(x), sel = P.mSel === x.id;
     const forma = d && d.borde.length > 2 ? `<path d="M${d.borde.map(q => X(q[0]) + "," + Y(q[1])).join("L")}Z"` : `<rect x="${X(x.pk0)}" y="${Y(x.oMin)}" width="${Math.max(1.5, (x.pk1 - x.pk0) * kx).toFixed(1)}" height="${Math.max(1.5, (x.oMax - x.oMin) * ky).toFixed(1)}"`;
-    out.push(`<g class="msup" data-sid="${esc(x.id)}">${forma} fill="${rellenoSup(x)}" fill-opacity="${sel ? .95 : .72}" stroke="${sel ? TOK.ink : c}" stroke-width="${sel ? 2 : 1}" stroke-linejoin="round"/><title>${esc(x.codigo || x.nombre)} · ${esc(rangoPk(x.pk0, x.pk1))}</title></g>`);
+    out.push(`<g class="msup" data-sid="${esc(x.id)}">${forma} fill="${rellenoMod(x)}" fill-opacity="${sel ? .95 : .72}" stroke="${sel ? TOK.ink : c}" stroke-width="${sel ? 2 : 1}" stroke-linejoin="round"/><title>${esc(x.codigo || x.nombre)} · ${esc(rangoPk(x.pk0, x.pk1))}${tituloMod(x)}</title></g>`);
   });
   // Progresivas
   const st = paso(lim[1] - lim[0], W);
   for (let v = Math.ceil(lim[0] / st) * st; v <= lim[1] + 1e-6; v += st) { const xv = +X(v), an = xv < 30 ? "start" : xv > W - 30 ? "end" : "middle"; out.push(`<line x1="${xv}" x2="${xv}" y1="${H - padB}" y2="${H - padB + 4}" stroke="${TOK.muted}"/><text class="mlab" x="${xv}" y="${H - 8}" text-anchor="${an}">${fmtPk(v)}</text>`); }
   out.push(`<line id="mStaL" x1="0" x2="0" y1="${padT - 6}" y2="${H - padB}" stroke="var(--accent)" stroke-width="2.5" ${P.mSta == null ? 'visibility="hidden"' : ""}/>`);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Planta desarrollada del modelo"><defs>${PAT_OBS}<pattern id="hDis" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${TOK.pista}"/><line x1="0" y1="0" x2="0" y2="7" stroke="${TOK.line}" stroke-width="2"/></pattern></defs>${out.join("")}</svg>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Planta desarrollada del modelo"><defs>${PAT_OBS}${patObsTipos()}<pattern id="hDis" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${TOK.pista}"/><line x1="0" y1="0" x2="0" y2="7" stroke="${TOK.line}" stroke-width="2"/></pattern></defs>${out.join("")}</svg>`;
   box._esc = { X, kx, lim, padL }; box._a = [mod, eje, vis, todas, lim];
   marcarStaPlan();
   const svg = box.querySelector("svg");
@@ -6785,11 +6845,11 @@ function editarSupsDiseno() {
     if (e.target.closest("[data-orig]")) { dlg.querySelectorAll(".supf input[type=text]").forEach(x => { x.value = ""; }); dlg.querySelectorAll(".supf input[type=color]").forEach(x => { x.value = x.dataset.def; }); }
   });
 }
-function leyendaSeccion(mod, secT, hayCortes) {
+function leyendaSeccion(mod, secT, hayCortes, cortes = []) {
   const usadas = [...new Set(secT.map(p => p.i))].sort((a, b) => a - b), ocultas = mod.sups.filter((_, i) => cfgSup(mod, i).o).length;
   $("#mLeg").innerHTML = `<div class="mleg-h"><b>Superficies de diseño</b>${ocultas ? `<span class="muted">${ocultas} ${ocultas === 1 ? "oculta" : "ocultas"}</span>` : ""}<button type="button" class="linkbtn" data-supcfg>Editar</button></div>`
     + usadas.map(i => { const c = cfgSup(mod, i); return `<button type="button" class="lchip ${c.o ? "off" : ""}" data-dis="${i}" aria-pressed="${!c.o}" title="Clic para ${c.o ? "mostrarla" : "ocultarla"}${c.a ? " · " + esc(mod.sups[i]) : ""}"><i style="background:${colDis(mod, i)}"></i>${esc(nomDis(mod, i))}</button>`; }).join("")
-    + (hayCortes ? `<span><i style="background:linear-gradient(90deg,${COLOR.EC} 0 33%,${COLOR.EP} 33% 66%,#5b7fa6 66%);height:5px"></i>Liberaciones (color de su estado)</span>` : "");
+    + (hayCortes && colorPor() === "tipo" ? legTipoCortes(cortes) : hayCortes ? `<span><i style="background:linear-gradient(90deg,${COLOR.EC} 0 33%,${COLOR.EP} 33% 66%,#5b7fa6 66%);height:5px"></i>Liberaciones (color de su estado)</span>` : "");
 }
 /* Sección transversal: rueda para acercar al punto bajo el cursor, arrastrar para moverse, lectura de desfase y cota, y medir.
    Lo que se está mirando (P.sV: centro y escalas) se mantiene al pasar de sección, para comparar el mismo sitio. */
@@ -6804,7 +6864,7 @@ function dibujarSeccion() {
   let oA = Infinity, oB = -Infinity, zA = Infinity, zB = -Infinity;
   const ext = pts => pts.forEach(q => { oA = Math.min(oA, q[0]); oB = Math.max(oB, q[0]); zA = Math.min(zA, q[1]); zB = Math.max(zB, q[1]); });
   sec.forEach(p => ext(p.pts)); cortes.forEach(c => c.pz.forEach(ext));
-  leyendaSeccion(mod, secT, cortes.length > 0);
+  leyendaSeccion(mod, secT, cortes.length > 0, cortes);
   if (!isFinite(oA)) { box._s = null; box.innerHTML = `<div class="empty" style="padding:24px"><b>${secT.length ? "Las superficies de diseño de esta sección están ocultas" : "Esta sección no tiene superficies de diseño"}</b>${secT.length ? "Tócalas en la lista para volver a verlas." : ""}</div>`; $("#mSecTab").innerHTML = ""; $("#mMed").innerHTML = ""; return; }
   const mo = (oB - oA) * 0.03 + 0.5, mz = (zB - zA) * 0.08 + 0.3; oA -= mo; oB += mo; zA -= mz; zB += mz;
   // Encuadre completo: «ajustar» llena el alto (exagera la vertical si hace falta); con una escala fija se respeta esa relación
@@ -6830,7 +6890,7 @@ function dibujarSeccion() {
   for (let o = r3(Math.ceil(o0 / os) * os); o <= o1 + 1e-9; o = r3(o + os)) rej.push(`<line x1="${X(o)}" x2="${X(o)}" y1="${pad.t}" y2="${H - pad.b}" stroke="${TOK.rejilla}" stroke-opacity=".55"/><text class="mlab" x="${X(o)}" y="${H - 8}" text-anchor="middle">${Math.abs(o) < 1e-9 ? "Eje" : (o < 0 ? "I " : "D ") + Math.abs(o).toFixed(dec(os))}</text>`);
   if (o0 < 0 && o1 > 0) out.push(`<line x1="${X(0)}" x2="${X(0)}" y1="${pad.t}" y2="${H - pad.b}" stroke="${TOK.ink}" stroke-width="1" stroke-dasharray="5 4"/>`);
   sec.forEach(p => out.push(`<path class="dis" data-i="${p.i}" d="${ln(p.pts)}" fill="none" stroke="${colDis(mod, p.i)}" stroke-width="1.6" stroke-linejoin="round"><title>${esc(nomDis(mod, p.i))}</title></path>`));
-  cortes.sort((a, b) => a.vis - b.vis).forEach(c => { const col = colorSup(c.x), sel = P.mSel === c.x.id; c.pz.forEach(p => out.push(`<path class="mcut" data-sid="${esc(c.x.id)}" d="${ln(p)}" fill="none" stroke="${c.vis ? col : TOK.lineStrong}" stroke-width="${sel ? 5 : c.vis ? 3.6 : 2.4}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(c.x.codigo || c.x.nombre)}</title></path>`)); });
+  cortes.sort((a, b) => a.vis - b.vis).forEach(c => { const col = colorMod(c.x), sel = P.mSel === c.x.id; c.pz.forEach(p => out.push(`<path class="mcut" data-sid="${esc(c.x.id)}" d="${ln(p)}" fill="none" stroke="${c.vis ? col : TOK.lineStrong}" stroke-width="${sel ? 5 : c.vis ? 3.6 : 2.4}" stroke-linecap="round" stroke-linejoin="round"${dashMod(c.x)}><title>${esc(c.x.codigo || c.x.nombre)}${tituloMod(c.x)}</title></path>`)); });
   // Medición entre dos puntos
   const M = P.sMed; let medHtml = "";
   if (M?.a) {
@@ -6916,7 +6976,7 @@ addEventListener("keydown", e => {
   else if (k === "m" && $("#mSec")) herramientaMedir(P.sHerr !== "medir");
   else if (e.key === "Escape") { if (P.sHerr === "medir") herramientaMedir(false); else if (P.mFull && enPC()) pantallaCompleta(false); }
 });
-const celdaSup = (x, r) => `<b class="mono">${esc(x.codigo || "Sin código")}</b> ${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted small">· sin registro</span>'}<div class="muted small mn">${esc(corta(x.nombre, 48))}</div>`;
+const celdaSup = (x, r) => `${swTipo(x)}<b class="mono">${esc(x.codigo || "Sin código")}</b> ${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted small">· sin registro</span>'}<div class="muted small mn">${tipoTxt(x)}${esc(corta(x.nombre, 48))}</div>`;
 function dibujarListaModelo(vis) {
   const box = $("#mLista"); if (!box) return;
   if (!vis.length) { box.innerHTML = `<div class="card empty"><b>Aún no hay superficies de liberación</b>Sube con «Subir XML» la superficie que se exporta de Civil 3D por cada liberación. Si el nombre trae el código SKT-TOP, se enlaza solo con su registro.</div>`; return; }
@@ -9867,7 +9927,7 @@ function ajTipos() {
     const nOff = B.filter(t => t.activo === false).length + S.listas.elementos.filter(e => e.activo === false).length;
     const grupos = [...S.listas.elementos.map(e => ({ e, ts: B.filter(t => t.elementoId === e.id) })), { e: { id: "", nombre: "Sin elemento" }, ts: B.filter(t => !L.ele(t.elementoId)), sin: true }]
       .filter(g => g.sin ? g.ts.length : (A.tyOff || g.e.activo !== false));
-    const filaT = t => `<div class="tyrow ${t.activo === false ? "off-row" : ""}" data-id="${esc(t.id)}"><input value="${esc(t.nombre)}" data-k="nom" aria-label="Nombre del tipo ${esc(t.nombre)}"><span class="tyuso muted small">${t.activo === false ? "Desactivado" : regsTxt(t.id)}</span><label class="tog" title="Se dibuja como capa en el perfil del Panel"><input type="checkbox" data-k="gr" ${t.enGrafico ? "checked" : ""} ${t.activo === false ? "disabled" : ""} aria-label="Dibujar ${esc(t.nombre)} en el perfil">En perfil</label><button type="button" class="mini tymas" data-k="mas" aria-haspopup="menu" aria-label="Más acciones de ${esc(t.nombre)}">⋯</button></div>`;
+    const filaT = t => `<div class="tyrow ${t.activo === false ? "off-row" : ""}" data-id="${esc(t.id)}"><input value="${esc(t.nombre)}" data-k="nom" aria-label="Nombre del tipo ${esc(t.nombre)}"><span class="tyuso muted small">${t.activo === false ? "Desactivado" : regsTxt(t.id)}</span><label class="tog" title="Se dibuja como capa en el perfil del Panel"><input type="checkbox" data-k="gr" ${t.enGrafico ? "checked" : ""} ${t.activo === false ? "disabled" : ""} aria-label="Dibujar ${esc(t.nombre)} en el perfil">En perfil</label>${ctlColorTipo(t)}<button type="button" class="mini tymas" data-k="mas" aria-haspopup="menu" aria-label="Más acciones de ${esc(t.nombre)}">⋯</button></div>`;
     const html = grupos.map(g => {
       const grpPasa = !q || tiene(g.e.nombre), ts = g.ts.filter(verT).filter(t => grpPasa || tiene(t.nombre));
       if (q && !grpPasa && !ts.length) return "";
@@ -9947,12 +10007,14 @@ function ajTipos() {
       const rep = S.listas.tipos.find(o => o.id !== id && (sinTilde(o.nombre).trim() === sinTilde(v) || similitud(o.nombre, v) === 1)); if (rep) { toast(`Ya existe el tipo «${rep.nombre}». Para juntarlos usa «Unir con otro tipo».`, "bad"); e.target.value = L.tipo(id)?.nombre || ""; return; }
       cambiarTipo(id, t => { t.nombre = v; }, "Tipo renombrado", false); }
     else if (k === "gr") cambiarTipo(id, t => { t.enGrafico = e.target.checked; }, e.target.checked ? "Se dibuja en el perfil" : "Ya no se dibuja en el perfil", false);
+    else if (k === "col") cambiarColorTipo(id, e.target.value, r);
   });
   L2.addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.target.tagName !== "INPUT") return; e.preventDefault();
     if (e.target.dataset.k === "tnew") e.target.nextElementSibling.click(); else if (e.target.id === "elNom") $("#elAdd").click(); else e.target.blur();
   });
   L2.addEventListener("click", async e => {
+    const cx = e.target.closest('[data-k="colx"]'), fcx = cx?.closest(".tyrow[data-id]"); if (fcx) { cambiarColorTipo(fcx.dataset.id, "", fcx); return; }
     const mas = e.target.closest('[data-k="mas"]');
     if (mas) {
       const t = L.tipo(mas.closest("[data-id]").dataset.id); if (!t) return; const rc = mas.getBoundingClientRect(), u = usos || usosTipos(), sin = u && !u[t.id];
