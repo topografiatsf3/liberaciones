@@ -67,7 +67,7 @@ const ponerClave = async (p, v) => { await p.fill('.dlg.on #dClave', v); await p
   await p.reload(); await p.waitForSelector('#nav button');
   await p.click('[data-v="todos"]'); await p.waitForSelector('#lista tr[data-id="l4"]');
   ok(/G\. Navarro/.test(await p.textContent('#lista tr[data-id="l4"]')), 'el registro con la clave vieja se ve con el nombre del topógrafo');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#rExp')]);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#rExp').then(() => p.click('.dlg.on [type=submit]'))]);
   const xl = require('./xlsx')(await dl.path()), filaL4 = (xl.find(r => r && r.some(c => /Liberación l4/.test(c))) || []).join('|');
   ok(/\(GNV\)|\|GNV\|/.test(filaL4) && !xl.some(r => r && r.some(c => /\(GN\)$|^GN$/.test(c))), 'en el Excel sale con la clave nueva (GNV), nunca con GN: ' + filaL4.slice(0, 140));
 

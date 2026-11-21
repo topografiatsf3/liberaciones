@@ -137,7 +137,7 @@ async function menu(p, rid, txt) { await p.click(`#lista tr[data-id="${rid}"] [d
   ok(['Descripción', 'Fecha de entrega', 'Elemento', 'Generado por', 'Registrado por'].every(t => col(t) >= 0), 'Excel de la selección: trae Descripción, Fecha de entrega, Elemento, Generado por y Registrado por: ' + cab.join('|'));
   ok(datos.length === 3 && datos.every(f => /Descripción del registro 14\d/.test(f[col('Descripción')]) && f[col('Fecha de entrega')] && f[col('Generado por')] === 'Gabinete Uno'), 'las 3 filas traen descripción, fecha de entrega y quién generó');
   // «Excel: lo filtrado» (las 10 de la búsqueda)
-  const [dl2] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#rExp')]);
+  const [dl2] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#rExp').then(() => p.click('.dlg.on [type=submit]'))]);
   const f2 = path.join(OUT, 'filtrado.xlsx'); await dl2.saveAs(f2);
   const fil2 = filasXlsx(f2).filter(Boolean), cab2 = fil2.find(f => f.includes('Descripción')) || [], dat2 = fil2.slice(fil2.indexOf(cab2) + 1).filter(f => f && f[1]);
   ok(dat2.length === 10 && dat2.every(f => /Descripción del registro 14\d/.test(f[cab2.indexOf('Descripción')])), '«Excel: lo filtrado» con las 10 descripciones');
@@ -147,7 +147,7 @@ async function menu(p, rid, txt) { await p.click(`#lista tr[data-id="${rid}"] [d
   // Filas que aún no se leyeron: una búsqueda nueva con otros antiguos
   await p.fill('#q', ''); await p.click('#q'); await p.keyboard.type('SKT-TOP-1013', { delay: 15 });
   await esperar(p, () => !!document.querySelector('#lista tr[data-id="r139"]') && document.querySelectorAll('#lista tr[data-id]').length === 10);
-  await p.click('#rExp'); await p.waitForTimeout(800);
+  await p.click('#rExp').then(() => p.click('.dlg.on [type=submit]')); await p.waitForTimeout(800);
   ok(!bajo && /Sin señal/.test(await p.textContent('#toast')) && /No se exportó/.test(await p.textContent('#toast')), 'sin señal: no exporta y avisa: ' + await p.textContent('#toast'));
   p.off('download', oyente); await ctx.setOffline(false); await p.waitForTimeout(300);
   // Si uno ya no existe, no se hace nada a medias (ni se abre el diálogo de entrega)

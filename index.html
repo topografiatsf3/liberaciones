@@ -156,6 +156,21 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 .mini:hover{background:var(--surface-2)}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;padding:6px 0;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
+/* Exportar a Excel: columnas (fijas bloqueadas + casillas de 44 px) y filtros de Ajustes → Exportar */
+.xcols{border:0;margin:0;padding:0;min-width:0}
+.xcols legend{font-weight:700;font-size:14px;padding:0;margin:0 0 4px}
+.xc-nota{margin:0 0 8px}
+.xc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 14px}
+.check.xc{min-height:44px;padding:0;font-weight:500;font-size:14px;min-width:0}
+.check.xc input{flex:none}
+.check.xc.fija{color:var(--muted);cursor:default}
+.xc-acc{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 4px}
+.xfil{margin:0 0 10px}
+.xexp .xatajos{grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.xexp .xest{grid-column:1/-1}
+.xcuenta{margin:0 0 10px;font-size:15px}
+@media (max-width:759px){.xc-l{grid-template-columns:1fr 1fr}.xexp .xatajos{grid-column:1/-1}}
+@media (max-width:359px){.xc-l{grid-template-columns:1fr}}
 .links{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .link{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:8px;padding:8px 8px 8px 12px;font-size:13px}
 .link a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent-strong);font-weight:600}
@@ -4033,7 +4048,7 @@ function pintarLista(cual) {
   // Se redibuja cuando se deja de escribir (150 ms), no con cada letra
   $("#rWsp")?.addEventListener("click", () => abrirResumenWsp(vis, activos.length > 0 || !!fl.st || qs.length > 0));
   buscadorDiferido($("#q"), v => { fl.q = v; }, () => pintarLista(cual), () => S.view === cual);
-  $("#rExp")?.addEventListener("click", () => exportarSel(vis, hayFiltro || sts.length ? "filtrado" : "lista"));
+  $("#rExp")?.addEventListener("click", () => dialogoExportar(vis, hayFiltro || sts.length ? "filtrado" : "lista", [...activos.map(a => a[1]), ...(qs.length ? [`Búsqueda: «${fl.q.trim()}»`] : [])]));
   $("#rSup")?.addEventListener("click", () => irSuperficies());
   $("#rHist")?.addEventListener("click", () => { fl.hist = true; pintarLista(cual); });
   $("#rHistX")?.addEventListener("click", () => { fl.hist = false; pintarLista(cual); });
@@ -8190,30 +8205,44 @@ function xlEstilos() {
 const xlX = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const xlCol = i => { let t = "", n = i + 1; while (n) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
 const xlFecha = d => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) - Date.UTC(1899, 11, 30)) / 864e5;
-// Una hoja: filas de celdas { v, s } (número → número; Date → fecha; lo demás → texto)
+// Una hoja: filas de celdas { v, s } (número → número; Date → fecha; lo demás → texto). Con «f», fórmula y su valor ya
+// calculado (para que se vea bien aunque el programa no recalcule: vista previa del celular, Google Sheets, LibreOffice)
 function xlHoja(h) {
   const filas = h.filas.map((f, ri) => !f ? `<row r="${ri + 1}"/>` : `<row r="${ri + 1}"${h.altos?.[ri] ? ` ht="${h.altos[ri]}" customHeight="1"` : ""}>${f.map((c, ci) => {
     if (c == null) return ""; const ref = xlCol(ci) + (ri + 1), st = c.s ? ` s="${c.s}"` : "", v = c.v;
+    if (c.f) { const x = v instanceof Date ? xlFecha(v) : v, num = typeof x === "number" && isFinite(x); return `<c r="${ref}"${st}${num || x == null ? "" : ' t="str"'}><f>${xlX(c.f)}</f>${x == null ? "" : `<v>${num ? x : xlX(x)}</v>`}</c>`; }
     if (v == null || v === "") return `<c r="${ref}"${st}/>`;
     if (v instanceof Date) return `<c r="${ref}"${st}><v>${xlFecha(v)}</v></c>`;
     if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"${st}><v>${v}</v></c>`;
     return `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xlX(v)}</t></is></c>`;
   }).join("")}</row>`).join("");
   const fr = h.fijar ? `<pane${h.fijar[0] ? ` xSplit="${h.fijar[0]}"` : ""} ySplit="${h.fijar[1]}" topLeftCell="${xlCol(h.fijar[0])}${h.fijar[1] + 1}" activePane="${h.fijar[0] ? "bottomRight" : "bottomLeft"}" state="frozen"/>` : "";
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="100">${fr}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>${h.anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${filas}</sheetData>${h.filtro ? `<autoFilter ref="${h.filtro}"/>` : ""}${h.unir?.length ? `<mergeCells count="${h.unir.length}">${h.unir.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : ""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView${h.activa ? ' tabSelected="1"' : ""} workbookViewId="0" showGridLines="0" zoomScale="100">${fr}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>${h.anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${h.ocultas?.has(i) ? ' hidden="1"' : ""}/>`).join("")}</cols><sheetData>${filas}</sheetData>${h.filtro ? `<autoFilter ref="${h.filtro}"/>` : ""}${h.unir?.length ? `<mergeCells count="${h.unir.length}">${h.unir.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : ""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${h.dibujo ? `<drawing r:id="${h.dibujo}"/>` : ""}</worksheet>`;
 }
-function xlLibro(hojas, est) {
-  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+// op.partes: archivos de más (gráficos, tabla dinámica) con su tipo; op.rels de cada hoja en h.rels; op.cache: la caché de la
+// tabla dinámica; op.activa: la hoja con que abre; op.calcular: que Excel recalcule las fórmulas al abrir
+function xlLibro(hojas, est, op = {}) {
+  const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/", partes = op.partes || [];
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}${partes.filter(p => p.ct).map(p => `<Override PartName="/${p.nombre}" ContentType="${p.ct}"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
-  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${hojas.map((h, i) => `<sheet name="${xlX(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets>${hojas.some(h => h.filtro) ? `<definedNames>${hojas.map((h, i) => h.filtro ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xlX(h.nombre)}'!${h.filtro.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName>` : "").join("")}</definedNames>` : ""}</workbook>`;
-  const wrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${hojas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const rCache = `rId${hojas.length + 2}`;
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView${op.activa ? ` activeTab="${op.activa}"` : ""}/></bookViews><sheets>${hojas.map((h, i) => `<sheet name="${xlX(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets>${hojas.some(h => h.filtro) ? `<definedNames>${hojas.map((h, i) => h.filtro ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xlX(h.nombre)}'!${h.filtro.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName>` : "").join("")}</definedNames>` : ""}${op.calcular ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>' : ""}${op.cache ? `<pivotCaches><pivotCache cacheId="${op.cache.id}" r:id="${rCache}"/></pivotCaches>` : ""}</workbook>`;
+  const wrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${hojas.length + 1}" Type="${R}styles" Target="styles.xml"/>${op.cache ? `<Relationship Id="${rCache}" Type="${R}pivotCacheDefinition" Target="${op.cache.target}"/>` : ""}</Relationships>`;
+  const relsXml = l => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${l.map(x => `<Relationship Id="${x.id}" Type="${R}${x.tipo}" Target="${x.target}"/>`).join("")}</Relationships>`;
   const ahora = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Liberaciones TSF3</dc:title><dc:creator>${xlX(S.perfil?.nombre || S.user?.displayName || S.email || "Liberaciones TSF3")}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${ahora}</dcterms:created></cp:coreProperties>`;
-  return zipGuardar([{ nombre: "[Content_Types].xml", texto: ct }, { nombre: "_rels/.rels", texto: rels }, { nombre: "docProps/core.xml", texto: core }, { nombre: "xl/workbook.xml", texto: wb }, { nombre: "xl/_rels/workbook.xml.rels", texto: wrels }, { nombre: "xl/styles.xml", texto: est.xml() }, ...hojas.map((h, i) => ({ nombre: `xl/worksheets/sheet${i + 1}.xml`, texto: xlHoja(h) }))], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  return zipGuardar([{ nombre: "[Content_Types].xml", texto: ct }, { nombre: "_rels/.rels", texto: rels }, { nombre: "docProps/core.xml", texto: core }, { nombre: "xl/workbook.xml", texto: wb }, { nombre: "xl/_rels/workbook.xml.rels", texto: wrels }, { nombre: "xl/styles.xml", texto: est.xml() },
+    ...hojas.map((h, i) => ({ nombre: `xl/worksheets/sheet${i + 1}.xml`, texto: xlHoja(h) })), ...hojas.flatMap((h, i) => h.rels?.length ? [{ nombre: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`, texto: relsXml(h.rels) }] : []),
+    ...partes.map(p => ({ nombre: p.nombre, texto: p.texto })), ...partes.filter(p => p.rels?.length).map(p => ({ nombre: p.nombre.replace(/([^/]+)$/, "_rels/$1.rels"), texto: relsXml(p.rels) }))], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
 function bajarBlob(nombre, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 // Colores de la app (marca): verde azulado de la cabecera, estados como en las listas
-const XL_C = { marca: "0B7D72", oscuro: "06665D", suave: "DCEFEB", tinta: "111C19", gris: "5B6966", linea: "D9E1DE", cebra: "F4F7F6", EC: ["DFF3E6", "1E7A44"], VC: ["E4E8F7", "2C3E9E"], EP: ["FCEFD9", "8A5300"], PT: ["E8ECEB", "3F4B48"], OB: ["FBE3E1", "B3261E"], RE: ["F3DCDC", "7A1F1F"], NA: ["EEF0EF", "5B6966"] };
+const XL_C = { marca: "0B7D72", oscuro: "06665D", suave: "DCEFEB", tinta: "111C19", gris: "5B6966", linea: "D9E1DE", cebra: "F4F7F6", EC: ["DFF3E6", "1E7A44"], VC: ["E4E8F7", "2C3E9E"], EP: ["FCEFD9", "8A5300"], PT: ["E8ECEB", "3F4B48"], OB: ["FBE3E1", "B3261E"], RE: ["F3DCDC", "7A1F1F"], NA: ["EEF0EF", "5B6966"], otro: ["E6ECF5", "2F4A73"] };
+// Estados en el orden de la app (el de ESTADOS, sin «Eliminado»); uno nuevo entra solo en su lugar y, si no tiene color, sale con «otro»
+const xlOrdenEst = () => Object.keys(ESTADOS).filter(k => k !== "X");
+const xlColEst = k => XL_C[k] || XL_C.otro;
+// Los estados que trae «cuenta» ({clave: n}), en ese orden; los eliminados y los desconocidos, al final
+const xlEstDe = cuenta => [...xlOrdenEst(), "X", ...Object.keys(cuenta)].filter((k, i, a) => cuenta[k] && a.indexOf(k) === i);
 // Cabecera de marca en las 4 primeras filas: título, de qué es, quién y desde dónde, y el resumen
 function xlCabecera(est, nCols, titulo, de, resumen) {
   const quien = S.perfil?.nombre || S.user?.displayName || S.email || "", f = new Date();
@@ -8224,51 +8253,227 @@ function xlCabecera(est, nCols, titulo, de, resumen) {
     unir: [1, 2, 3, 4].map(r => `A${r}:${xlCol(nCols - 1)}${r}`), altos: [30, 20, 16, 20, 8] };
 }
 const codigosXl = r => [...new Set([r.numero, ...(r.protocolos || []).map(x => x.numero)].filter(Boolean))];
-// Estados en el resumen del Excel, del más avanzado al menos
-const EST_XL = ["VC", "EC", "EP", "PT", "OB", "RE", "NA"];
-// Liberaciones a Excel: «de» dice qué es y desde dónde salió (Registros con sus filtros, una capa del Panel, la Bandeja…)
-function excelRegistros(regs, que, de) {
-  const est = xlEstilos(), C = XL_C;
-  const fechaDe = v => toDate(v) || null, largo = r => r.pkInicio != null && r.pkFin != null ? Math.round(Math.abs(r.pkFin - r.pkInicio) * 100) / 100 : null;
-  const topo = r => { const id = claveTopo(r.topografoId); const n = nom(L.topo(id), id); return n && n !== id ? `${n} (${id})` : id || ""; };
-  // Columnas: el código va una sola vez (con los otros códigos del mismo levantamiento); los protocolos, solo su nombre
-  const COLS = [
-    ["N°", 6, (r, i) => i + 1, "num"], ["Código", 17, r => codigosXl(r).join(", "), "cod"], ["Estado", 19, r => ESTADOS[r.estado] || r.estado, "est"], ["Seguimiento", 14, r => SEGUIM[seguimientoDe(r)]?.[0] || ""],
-    ["Fecha de liberación", 14, r => fechaDe(r.fechaCampo), "fecha"], ["Frente", 22, r => nom(L.sub(r.subestructuraId)) || ""], ["Estructura", 17, r => nom(L.est(r.estructuraId)) || ""],
-    ["Tipo de liberación", 26, r => nom(L.tipo(r.tipoId)) || ""], ["Capa", 11, r => capaDe(r)], ["Cota", 9, r => r.cota || ""],
-    ["PK inicio", 11, r => r.pkInicio != null ? fmtPk(r.pkInicio) : "", "pk"], ["PK fin", 11, r => r.pkFin != null ? fmtPk(r.pkFin) : "", "pk"], ["Largo (m)", 11, largo, "dec"],
-    ["Descripción", 56, r => r.nombreLiberacion || r.descripcion || "", "wrap"], ["Detalle", 12, r => r.detalle || ""], ["Protocolos", 30, r => (r.protocolos || []).map(x => x.nombre).filter(Boolean).join(" · "), "wrap"],
-    ["Topógrafo", 22, topo], ["Equipo", 13, r => nom(L.equipo(r.equipo), r.equipo || "")], ["Actividad", 16, r => nom(L.act(r.actividad), r.actividad)],
-    ["Elemento", 18, r => nom(L.ele(r.elementoId)) || ""], ["Fecha de entrega", 14, r => fechaDe(r.fechaLiberacion), "fecha"], ["Entrega a Calidad", 14, r => fechaDe(r.fechaEntrega), "fecha"],
-    ["Validación CQA", 14, r => r.estado === "VC" ? fechaDe(r.cqaFecha) : null, "fecha"], ["Documento CQA", 40, r => r.estado === "VC" ? r.cqaLink || "" : "", "wrap"], ["Nota CQA", 24, r => r.estado === "VC" ? r.cqaNota || "" : "", "wrap"],
-    ["N° de entrega", 12, r => r.numeroCargo || ""], ["Generado por", 18, r => r.generadoPor || ""], ["Registrado por", 22, r => quienRegistro(r.creadoPor)],
-    ["Superficie (m²)", 11, r => r.area ?? null, "dec"], ["Observaciones", 30, r => [r.observaciones, r.estado === "OB" && r.notaObservacion ? "Gabinete pidió: " + r.notaObservacion : "", r.estado === "RE" && r.notaRechazo ? "Rechazo: " + r.notaRechazo : ""].filter(Boolean).join(" · "), "wrap"],
-    ["Carpeta OneDrive", 40, r => r.carpeta || "", "wrap"]
-  ];
-  // Se quitan las columnas vacías en todas las filas (y «Actividad» si todas son liberaciones)
-  const fijas = new Set(["N°", "Código", "Estado", "Fecha de liberación", "Frente", "Tipo de liberación", "PK inicio", "PK fin", "Descripción", "Topógrafo"]);
-  const cols = COLS.filter(([t, , g]) => fijas.has(t) || (t === "Actividad" ? regs.some(r => r.actividad !== "LIB") : regs.some((r, i) => { const v = g(r, i); return v != null && v !== ""; })));
-  const n = cols.length, cuenta = {}; let metros = 0; regs.forEach(r => { cuenta[r.estado] = (cuenta[r.estado] || 0) + 1; metros += largo(r) || 0; });
-  const pks = regs.filter(r => r.pkInicio != null).flatMap(r => [r.pkInicio, r.pkFin ?? r.pkInicio]);
+/* ---------- Columnas del Excel de registros: una sola lista. Las fijas salen siempre; las demás se eligen (Ajustes → Exportar
+   y el diálogo de Registros) y la elección se recuerda por persona en este aparato para todos los Excel de registros ---------- */
+const xlFechaDe = v => { const d = toDate(v); return d && !isNaN(d) ? d : null; }; // una fecha inválida no entra (rompería el archivo)
+const xlLargo = r => r.pkInicio != null && r.pkFin != null ? Math.round(Math.abs(r.pkFin - r.pkInicio) * 100) / 100 : null;
+const xlTopo = r => { const id = claveTopo(r.topografoId); const n = nom(L.topo(id), id); return n && n !== id ? `${n} (${id})` : id || ""; };
+// [título, ancho, valor, tipo]. El código va una sola vez (con los otros códigos del mismo levantamiento); los protocolos, solo su nombre
+const XL_COLS = [
+  ["N°", 6, (r, i) => i + 1, "num"], ["Código", 17, r => codigosXl(r).join(", "), "cod"], ["Estado", 19, r => ESTADOS[r.estado] || r.estado, "est"], ["Seguimiento", 14, r => SEGUIM[seguimientoDe(r)]?.[0] || ""],
+  ["Fecha de liberación", 14, r => xlFechaDe(r.fechaCampo), "fecha"], ["Estructura", 17, r => nom(L.est(r.estructuraId)) || ""], ["Frente", 22, r => nom(L.sub(r.subestructuraId)) || ""],
+  ["Tipo de liberación", 26, r => nom(L.tipo(r.tipoId)) || ""], ["Capa", 11, r => capaDe(r)], ["Cota", 9, r => r.cota || ""],
+  ["PK inicio", 11, r => r.pkInicio != null ? fmtPk(r.pkInicio) : "", "pk"], ["PK fin", 11, r => r.pkFin != null ? fmtPk(r.pkFin) : "", "pk"], ["Largo (m)", 11, xlLargo, "dec"],
+  ["Descripción", 56, r => r.nombreLiberacion || r.descripcion || "", "wrap"], ["Detalle", 12, r => r.detalle || ""], ["Protocolos", 30, r => (r.protocolos || []).map(x => x.nombre).filter(Boolean).join(" · "), "wrap"],
+  ["Topógrafo", 22, xlTopo], ["Equipo", 13, r => nom(L.equipo(r.equipo), r.equipo || "")], ["Actividad", 16, r => nom(L.act(r.actividad), r.actividad)],
+  ["Elemento", 18, r => nom(L.ele(r.elementoId)) || ""], ["Fecha de entrega", 14, r => xlFechaDe(r.fechaLiberacion), "fecha"], ["Entrega a Calidad", 14, r => xlFechaDe(r.fechaEntrega), "fecha"],
+  ["Validación CQA", 14, r => r.estado === "VC" ? xlFechaDe(r.cqaFecha) : null, "fecha"], ["Documento CQA", 40, r => r.estado === "VC" ? r.cqaLink || "" : "", "wrap"], ["Nota CQA", 24, r => r.estado === "VC" ? r.cqaNota || "" : "", "wrap"],
+  ["N° de entrega", 12, r => r.numeroCargo || ""], ["Generado por", 18, r => r.generadoPor || ""], ["Registrado por", 22, r => quienRegistro(r.creadoPor)],
+  ["Superficie (m²)", 11, r => r.area ?? null, "dec"], ["Observaciones", 30, r => [r.observaciones, r.estado === "OB" && r.notaObservacion ? "Gabinete pidió: " + r.notaObservacion : "", r.estado === "RE" && r.notaRechazo ? "Rechazo: " + r.notaRechazo : ""].filter(Boolean).join(" · "), "wrap"],
+  ["Carpeta OneDrive", 40, r => r.carpeta || "", "wrap"]
+];
+const XL_FIJAS = new Set(["N°", "Código", "Estado", "Fecha de liberación", "Estructura", "Frente", "Tipo de liberación", "Capa", "PK inicio", "PK fin", "Descripción"]);
+// Se guardan las opcionales que se quitaron: sin elección (null) salen todas, y una columna nueva de otra versión sale sola
+const xlClaveCols = () => "lib.xlCols." + (S.email || "");
+const xlQuitadas = () => { const v = ls.get(xlClaveCols(), null); return Array.isArray(v) ? v : null; };
+function htmlColsXl(quitar) {
+  const q = new Set(quitar || []);
+  const caja = ([t]) => XL_FIJAS.has(t) ? `<label class="check xc fija" title="Columna fija: sale siempre"><input type="checkbox" checked disabled>${esc(t)}</label>` : `<label class="check xc"><input type="checkbox" data-xc="${esc(t)}" ${q.has(t) ? "" : "checked"}>${esc(t)}</label>`;
+  return `<fieldset class="xcols"><legend>Columnas del Excel</legend><p class="small muted xc-nota">Las fijas salen siempre. Una columna marcada que viene vacía en todas las filas no sale.</p>
+    <div class="xc-l">${XL_COLS.filter(c => XL_FIJAS.has(c[0])).map(caja).join("")}${XL_COLS.filter(c => !XL_FIJAS.has(c[0])).map(caja).join("")}</div>
+    <div class="xc-acc"><button type="button" class="btn-txt" data-xct="1">Marcar todas</button><button type="button" class="btn-txt" data-xct="0">Solo las fijas</button></div></fieldset>`;
+}
+const leerColsXl = box => [...box.querySelectorAll("[data-xc]")].filter(i => !i.checked).map(i => i.dataset.xc);
+function ligarColsXl(box, alCambiar) {
+  box.addEventListener("click", e => { const b = e.target.closest("[data-xct]"); if (!b) return; box.querySelectorAll("[data-xc]").forEach(i => { i.checked = b.dataset.xct === "1"; }); alCambiar?.(); });
+  box.addEventListener("change", e => { if (e.target.matches("[data-xc]")) alCambiar?.(); });
+}
+// Liberaciones a Excel: «de» dice qué es y desde dónde salió (Registros con sus filtros, una capa del Panel, la Bandeja…).
+// op.quitar: opcionales que no salen (por defecto, la elección guardada); op.nombre: nombre del archivo
+function excelRegistros(regs, que, de, op = {}) { bajarBlob(op.nombre || `registros_${que}_${hoyISO()}.xlsx`, libroRegistros(regs, de, op.quitar === undefined ? xlQuitadas() : op.quitar)); }
+function libroRegistros(regs, de, quitar) {
+  const est = xlEstilos(), C = XL_C, q = new Set(quitar || []);
+  // Fijas siempre; las demás si se eligieron y traen algo (y «Actividad» solo si hay algo que no es liberación)
+  const cols = XL_COLS.filter(([t, , g]) => XL_FIJAS.has(t) || (!q.has(t) && (t === "Actividad" ? regs.some(r => r.actividad !== "LIB") : regs.some((r, i) => { const v = g(r, i); return v != null && v !== ""; }))));
+  const n = cols.length, vals = regs.map((r, i) => cols.map(c => { const v = c[2](r, i); return typeof v === "number" && !isFinite(v) ? null : v; })), ix = t => cols.findIndex(c => c[0] === t);
+  const cuenta = {}; let metros = 0; regs.forEach(r => { cuenta[r.estado] = (cuenta[r.estado] || 0) + 1; metros += xlLargo(r) || 0; });
+  const ests = xlEstDe(cuenta), pks = regs.filter(r => r.pkInicio != null).flatMap(r => [r.pkInicio, r.pkFin ?? r.pkInicio]);
   // Solo las liberaciones se llaman «liberaciones»; aspas, levantamientos y dron mezclados son «registros»
   const soloLib = regs.every(r => r.actividad === "LIB"), unidad = soloLib ? ["liberación", "liberaciones"] : ["registro", "registros"];
-  const resumen = `${regs.length.toLocaleString("es-PE")} ${regs.length === 1 ? unidad[0] : unidad[1]}${EST_XL.filter(k => cuenta[k]).map(k => ` · ${ESTADOS[k]}: ${cuenta[k]}`).join("")}${metros ? ` · ${Math.round(metros).toLocaleString("es-PE")} m de eje` : ""}${pks.length ? ` · PK ${fmtPk(Math.min(...pks))} a ${fmtPk(Math.max(...pks))}` : ""}`;
+  const resumen = `${regs.length.toLocaleString("es-PE")} ${regs.length === 1 ? unidad[0] : unidad[1]}${ests.map(k => ` · ${ESTADOS[k] || k}: ${cuenta[k]}`).join("")}${metros ? ` · ${Math.round(metros).toLocaleString("es-PE")} m de eje` : ""}${pks.length ? ` · PK ${fmtPk(Math.min(...pks))} a ${fmtPk(Math.max(...pks))}` : ""}`;
   const cab = xlCabecera(est, n, soloLib ? "Reporte de liberaciones" : "Reporte de registros", de, resumen);
   const sH = est({ b: 1, c: "FFFFFF", bg: C.oscuro, bd: C.oscuro, wrap: 1, h: "center" });
   const base = (z, extra = {}) => est({ bd: C.linea, ...(z ? { bg: C.cebra } : {}), ...extra });
-  const estilo = (tipo, z, r) => tipo === "num" ? base(z, { h: "center", c: C.gris }) : tipo === "cod" ? base(z, { b: 1, mono: 1 }) : tipo === "fecha" ? base(z, { nf: "dd/mm/yyyy", h: "center" }) : tipo === "pk" ? base(z, { mono: 1, h: "center" }) : tipo === "dec" ? base(z, { nf: "#,##0.00" }) : tipo === "wrap" ? base(z, { wrap: 1 }) : tipo === "est" ? est({ b: 1, bg: (C[r.estado] || C.PT)[0], c: (C[r.estado] || C.PT)[1], bd: C.linea, h: "center" }) : base(z);
-  const filas = [...cab.filas, cols.map(([t]) => ({ v: t, s: sH })), ...regs.map((r, i) => cols.map(([, , g, tipo]) => ({ v: g(r, i), s: estilo(tipo, i % 2 === 1, r) })))];
-  const ini = cab.filas.length + 1, fin = ini + regs.length;
-  const hoja1 = { nombre: soloLib ? "Liberaciones" : "Registros", filas, anchos: cols.map(c => c[1]), unir: cab.unir, altos: [...cab.altos, 30], fijar: [2, ini], filtro: `A${ini}:${xlCol(n - 1)}${fin}` };
+  const estilo = (tipo, z, r) => tipo === "num" ? base(z, { h: "center", c: C.gris }) : tipo === "cod" ? base(z, { b: 1, mono: 1 }) : tipo === "fecha" ? base(z, { nf: "dd/mm/yyyy", h: "center" }) : tipo === "pk" ? base(z, { mono: 1, h: "center" }) : tipo === "dec" ? base(z, { nf: "#,##0.00" }) : tipo === "wrap" ? base(z, { wrap: 1 }) : tipo === "est" ? est({ b: 1, bg: xlColEst(r.estado)[0], c: xlColEst(r.estado)[1], bd: C.linea, h: "center" }) : base(z);
+  const ini = cab.filas.length + 1, a0 = ini + 1, fin = ini + regs.length, hojaN = soloLib ? "Liberaciones" : "Registros";
+  // Columnas ocultas de apoyo para el Dashboard, al final y dentro del filtro (así se ordenan con su fila): «visible» vale 1 si un
+  // filtro no oculta la fila (con N(): un SUBTOTAL suelto en la última fila hace que Excel la tome por fila de totales y no la
+  // filtre); el PK en número; y el largo y las fechas de entrega cuando esas columnas no se eligieron
+  const pkA = r => r.pkInicio != null ? Math.min(r.pkInicio, r.pkFin ?? r.pkInicio) : null, pkB = r => r.pkInicio != null ? Math.max(r.pkInicio, r.pkFin ?? r.pkInicio) : null;
+  // «códigos»: los que la fila suma al total de códigos únicos (un código repetido en otra fila no se cuenta dos veces)
+  const vistos = new Set(), nuevos = regs.map(r => codigosXl(r).filter(x => !vistos.has(x) && vistos.add(x)).length);
+  const aux = [["Dashboard: visible", null, "vis"], ["Dashboard: códigos", (r, i) => nuevos[i], "vis"], ["Dashboard: PK desde", pkA, "dec"], ["Dashboard: PK hasta", pkB, "dec"],
+    ...(ix("Largo (m)") < 0 ? [["Dashboard: largo (m)", xlLargo, "dec"]] : []), ...(ix("Fecha de entrega") < 0 ? [["Dashboard: fecha de entrega", r => xlFechaDe(r.fechaLiberacion), "fecha"]] : []), ...(ix("Entrega a Calidad") < 0 ? [["Dashboard: entrega a Calidad", r => xlFechaDe(r.fechaEntrega), "fecha"]] : [])];
+  const colDe = (t, a) => ix(t) >= 0 ? ix(t) : n + aux.findIndex(x => x[0] === a);
+  const sAux = { vis: est({ bd: C.linea, c: C.gris, h: "center" }), dec: est({ bd: C.linea, c: C.gris, nf: "0.00" }), fecha: est({ bd: C.linea, c: C.gris, nf: "dd/mm/yyyy" }) };
+  const filas = [...cab.filas, [...cols.map(([t]) => ({ v: t, s: sH })), ...aux.map(([t]) => ({ v: t, s: sH }))],
+    ...regs.map((r, i) => [...cols.map(([, , , tipo], j) => ({ v: vals[i][j], s: estilo(tipo, i % 2 === 1, r) })), ...aux.map(([, g, tipo]) => !g ? { v: 1, f: `N(SUBTOTAL(103,$A${a0 + i}))`, s: sAux.vis } : { v: g(r, i), s: sAux[tipo] })])];
+  const nT = n + aux.length;
+  const hoja1 = { nombre: hojaN, filas, anchos: [...cols.map(c => c[1]), ...aux.map(() => 12)], ocultas: new Set(aux.map((_, j) => n + j)), unir: cab.unir, altos: [...cab.altos, 30], fijar: [2, ini], filtro: `A${ini}:${xlCol(nT - 1)}${fin}` };
   // Resumen: por estado y por frente · tipo · capa
-  const g = new Map(); regs.forEach(r => { const k = [nom(L.sub(r.subestructuraId)) || "", nom(L.tipo(r.tipoId)) || nom(L.act(r.actividad), r.actividad), capaN(r)].join("|"); const x = g.get(k) || g.set(k, { n: 0, m: 0, a: Infinity, b: -Infinity, u: null }).get(k); x.n++; x.m += largo(r) || 0; if (r.pkInicio != null) { x.a = Math.min(x.a, r.pkInicio); x.b = Math.max(x.b, r.pkFin ?? r.pkInicio); } const f = toDate(r.fechaCampo); if (f && (!x.u || f > x.u)) x.u = f; });
+  const g = new Map(); regs.forEach(r => { const k = [nom(L.sub(r.subestructuraId)) || "", nom(L.tipo(r.tipoId)) || nom(L.act(r.actividad), r.actividad), capaN(r)].join("|"); const x = g.get(k) || g.set(k, { n: 0, m: 0, a: Infinity, b: -Infinity, u: null }).get(k); x.n++; x.m += xlLargo(r) || 0; if (r.pkInicio != null) { x.a = Math.min(x.a, r.pkInicio); x.b = Math.max(x.b, r.pkFin ?? r.pkInicio); } const f = toDate(r.fechaCampo); if (f && (!x.u || f > x.u)) x.u = f; });
   const cab2 = xlCabecera(est, 7, "Resumen", de, resumen), sT = est({ b: 1, sz: 11, c: C.oscuro }), sTot = est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave }), sTotN = est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave, nf: "#,##0.00" });
-  const porEst = EST_XL.filter(k => cuenta[k]).map((k, i) => [{ v: ESTADOS[k], s: est({ b: 1, bg: C[k][0], c: C[k][1], bd: C.linea }) }, { v: cuenta[k], s: base(i % 2) }, { v: Math.round(regs.filter(r => r.estado === k).reduce((t, r) => t + (largo(r) || 0), 0) * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }]);
+  const porEst = ests.map((k, i) => [{ v: ESTADOS[k] || k, s: est({ b: 1, bg: xlColEst(k)[0], c: xlColEst(k)[1], bd: C.linea }) }, { v: cuenta[k], s: base(i % 2) }, { v: Math.round(regs.filter(r => r.estado === k).reduce((t, r) => t + (xlLargo(r) || 0), 0) * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }]);
   const porG = [...g.entries()].sort((a, b) => natural(a[0], b[0])).map(([k, x], i) => { const [fr, t, c] = k.split("|"); return [{ v: fr, s: base(i % 2) }, { v: t, s: base(i % 2) }, { v: c, s: base(i % 2) }, { v: x.n, s: base(i % 2, { h: "center" }) }, { v: Math.round(x.m * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }, { v: isFinite(x.a) ? `${fmtPk(x.a)} a ${fmtPk(x.b)}` : "", s: base(i % 2, { mono: 1 }) }, { v: x.u, s: base(i % 2, { nf: "dd/mm/yyyy", h: "center" }) }]; });
   const filas2 = [...cab2.filas, [{ v: "Por estado", s: sT }], ["Estado", soloLib ? "Liberaciones" : "Registros", "Largo (m)"].map(t => ({ v: t, s: sH })), ...porEst, [{ v: "Total", s: sTot }, { v: regs.length, s: sTot }, { v: Math.round(metros * 100) / 100, s: sTotN }], null,
     [{ v: "Por frente, tipo y capa", s: sT }], ["Frente", soloLib ? "Tipo de liberación" : "Tipo o actividad", "Capa", soloLib ? "Liberaciones" : "Registros", "Largo (m)", "Tramo", soloLib ? "Última liberación" : "Último registro"].map(t => ({ v: t, s: sH })), ...porG];
   const hoja2 = { nombre: "Resumen", filas: filas2, anchos: [24, 28, 12, 13, 12, 22, 16], unir: cab2.unir, altos: cab2.altos };
-  bajarBlob(`registros_${que}_${hoyISO()}.xlsx`, xlLibro([hoja1, hoja2], est));
+  // Dashboard y tabla dinámica, sobre la hoja de datos
+  const X = { regs, vals, cols, hojaN, ini, a0, fin, de, resumen, soloLib, cuenta, ests,
+    c: { vis: n, ncod: n + 1, est: ix("Estado"), fr: ix("Frente"), tipo: ix("Tipo de liberación"), fc: ix("Fecha de liberación"), largo: colDe("Largo (m)", "Dashboard: largo (m)"), fe: colDe("Fecha de entrega", "Dashboard: fecha de entrega"), fq: colDe("Entrega a Calidad", "Dashboard: entrega a Calidad"), pka: colDe("", "Dashboard: PK desde"), pkb: colDe("", "Dashboard: PK hasta") } };
+  const dash = xlDashboard(est, X), piv = xlPivote(est, X);
+  return xlLibro([hoja1, dash.hoja, piv.hoja, hoja2], est, { partes: [...dash.partes, ...piv.partes], cache: piv.cache, activa: 1, calcular: true });
+}
+// Grupos de una columna de la hoja de datos (sin distinguir mayúsculas, como Excel): [{ t, filas }], en orden natural y lo vacío al final
+function xlGrupos(vals, j) {
+  const m = new Map(); vals.forEach((f, i) => { const t = f[j] == null ? "" : String(f[j]), k = t.toLowerCase(); (m.get(k) || m.set(k, { t, filas: [] }).get(k)).filas.push(i); });
+  return [...m.values()].sort((a, b) => !a.t ? 1 : !b.t ? -1 : natural(a.t, b.t));
+}
+/* ---------- Dashboard del Excel: fórmulas sobre la hoja de datos (COUNTIFS, SUMIFS, SUMPRODUCT con la columna «visible», que
+   vale 0 en las filas que oculta un filtro), cada una con su valor ya calculado, y dos gráficos nativos ---------- */
+function xlDashboard(est, X) {
+  const { regs, vals, hojaN, a0, fin, de, resumen, soloLib, cuenta, ests } = X, C = XL_C, c = X.c;
+  const rg = j => `'${hojaN}'!$${xlCol(j)}$${a0}:$${xlCol(j)}$${fin}`;
+  const V = rg(c.vis), EST = rg(c.est), FR = rg(c.fr), TI = rg(c.tipo), NCOD = rg(c.ncod), FC = rg(c.fc), FE = rg(c.fe), FQ = rg(c.fq), LA = rg(c.largo), PA = rg(c.pka), PB = rg(c.pkb);
+  const nC = Math.max(8, ests.length + 2), u = soloLib ? "Liberaciones" : "Registros", total = regs.length;
+  const cab = xlCabecera(est, nC, "Dashboard", de, resumen), F = [...cab.filas], unir = [...cab.unir], altos = [...cab.altos];
+  const sT = est({ b: 1, sz: 12, c: C.oscuro, linea: C.marca }), sH = est({ b: 1, c: "FFFFFF", bg: C.oscuro, bd: C.oscuro, h: "center", wrap: 1 }), sK = est({ b: 1, bd: C.linea, bg: C.cebra });
+  const sL = est({ bd: C.linea }), sN = est({ bd: C.linea, nf: "#,##0" }), sD = est({ bd: C.linea, nf: "#,##0.00" }), sF = est({ bd: C.linea, nf: "dd/mm/yyyy", h: "center" }), sPk = est({ bd: C.linea, nf: '0"+"000.00;-0"+"000.00', h: "center", mono: 1 });
+  const sP = est({ bd: C.linea, nf: "0.0%" }), sM = est({ bd: C.linea, nf: "mmm yyyy", h: "left" }), sSem = est({ bd: C.linea, nf: "dd/mm/yyyy", h: "left" });
+  const tot = (o = {}) => est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave, ...o }), sTot = tot(), sTotN = tot({ nf: "#,##0" }), sTotD = tot({ nf: "#,##0.00" }), sTotP = tot({ nf: "0.0%" });
+  const resto = (s, k) => Array.from({ length: Math.max(0, k) }, () => ({ v: "", s }));
+  const fila = x => { F.push(x); return F.length; }, sig = () => F.length + 1;
+  const titulo = t => { F.push(null); fila([{ v: t, s: sT }, ...resto(sT, nC - 1)]); altos[F.length - 1] = 22; };
+  const r2 = x => Math.round(x * 100) / 100, minMax = a => a.reduce((o, x) => x == null ? o : [o[0] == null || x < o[0] ? x : o[0], o[1] == null || x > o[1] ? x : o[1]], [null, null]);
+  // General
+  titulo("General");
+  const rTot = fila([{ v: u, s: sK }, { v: total, f: `SUM(${V})`, s: sN }]);
+  fila([{ v: "Códigos (protocolos)", s: sK }, { v: new Set(regs.flatMap(codigosXl)).size, f: `SUMIFS(${NCOD},${V},1)`, s: sN }]);
+  fila([{ v: "Metros de eje", s: sK }, { v: r2(regs.reduce((t, r) => t + (xlLargo(r) || 0), 0)), f: `SUMIFS(${LA},${V},1)`, s: sD }]);
+  const dFc = vals.map(f => f[c.fc]), dFe = regs.map(r => xlFechaDe(r.fechaLiberacion)), dFq = regs.map(r => xlFechaDe(r.fechaEntrega));
+  fila([{ v: "Entregados a Calidad", s: sK }, { v: dFq.filter(Boolean).length, f: `COUNTIFS(${FQ},">0",${V},1)`, s: sN }]);
+  const [f0, f1] = minMax(dFc), [p0] = minMax(regs.map(r => r.pkInicio != null ? Math.min(r.pkInicio, r.pkFin ?? r.pkInicio) : null)), [, p1] = minMax(regs.map(r => r.pkInicio != null ? Math.max(r.pkInicio, r.pkFin ?? r.pkInicio) : null));
+  fila([{ v: "Primera fecha de liberación", s: sK }, { v: f0 ?? "", f: `IF(SUBTOTAL(102,${FC})=0,"",SUBTOTAL(105,${FC}))`, s: sF }]);
+  fila([{ v: "Última fecha de liberación", s: sK }, { v: f1 ?? "", f: `IF(SUBTOTAL(102,${FC})=0,"",SUBTOTAL(104,${FC}))`, s: sF }]);
+  fila([{ v: "PK desde", s: sK }, { v: p0 ?? "", f: `IF(SUBTOTAL(102,${PA})=0,"",SUBTOTAL(105,${PA}))`, s: sPk }]);
+  fila([{ v: "PK hasta", s: sK }, { v: p1 ?? "", f: `IF(SUBTOTAL(102,${PB})=0,"",SUBTOTAL(104,${PB}))`, s: sPk }]);
+  const celFr = { v: 0, s: sN }; fila([{ v: "Frentes", s: sK }, celFr]); // su fórmula cuenta las filas de la tabla por frente (más abajo)
+  // Por estado, con la barra hecha de «█» (se ve igual en cualquier programa) en el color de cada estado
+  titulo("Por estado");
+  const hE = fila([{ v: "Estado", s: sH }, { v: u, s: sH }, { v: "%", s: sH }, { v: "Proporción", s: sH }, ...resto(sH, nC - 4)]); unir.push(`D${hE}:${xlCol(nC - 1)}${hE}`);
+  const e0 = sig();
+  ests.forEach(k => { const r = sig(), m = cuenta[k], p = total ? m / total : 0, [bg, fg] = xlColEst(k), sB = est({ bd: C.linea, c: fg, mono: 1 });
+    fila([{ v: ESTADOS[k] || k, s: est({ b: 1, bg, c: fg, bd: C.linea }) }, { v: m, f: `COUNTIFS(${EST},$A${r},${V},1)`, s: sN }, { v: p, f: `IF($B$${rTot}=0,0,B${r}/$B$${rTot})`, s: sP }, { v: "█".repeat(Math.round(p * 40)), f: `REPT("█",ROUND(C${r}*40,0))`, s: sB }, ...resto(sB, nC - 4)]);
+    unir.push(`D${r}:${xlCol(nC - 1)}${r}`); });
+  const e1 = F.length;
+  fila([{ v: "Total", s: sTot }, { v: total, f: `SUM(B${e0}:B${e1})`, s: sTotN }, { v: total ? ests.reduce((t, k) => t + cuenta[k] / total, 0) : 0, f: `SUM(C${e0}:C${e1})`, s: sTotP }, ...resto(sTot, nC - 3)]);
+  // Por fechas: por mes y, si todo cabe en unos 3 meses, por semana (de lunes a domingo)
+  const todas = [...dFc, ...dFe, ...dFq].filter(Boolean), [t0, t1] = minMax(todas), meses = [];
+  const enRango = (a, d, h) => a.reduce((t, x) => t + (x && x >= d && x < h ? 1 : 0), 0);
+  const tablaFechas = (tit, cab1, desde, paso, crit, sty) => {
+    titulo(tit); const h = fila([{ v: cab1, s: sH }, { v: "Registrados en campo", s: sH }, { v: "Con código generado", s: sH }, { v: "Entregados a Calidad", s: sH }]); altos[h - 1] = 30;
+    const i0 = sig();
+    for (let d = desde; d <= t1; d = paso(d)) { const r = sig(), hasta = paso(d), k = (col) => `COUNTIFS(${col},">="&$A${r},${col},"<"&${crit(r)},${V},1)`;
+      fila([{ v: d, s: sty }, { v: enRango(dFc, d, hasta), f: k(FC), s: sN }, { v: enRango(dFe, d, hasta), f: k(FE), s: sN }, { v: enRango(dFq, d, hasta), f: k(FQ), s: sN }]); }
+    const i1 = F.length; fila([{ v: "Total", s: sTot }, ...["B", "C", "D"].map((l, j) => ({ v: [dFc, dFe, dFq][j].filter(x => x && x >= desde).length, f: `SUM(${l}${i0}:${l}${i1})`, s: sTotN }))]);
+    return [i0, i1, h];
+  };
+  if (t0) {
+    const mes = tablaFechas("Por mes", "Mes", new Date(t0.getFullYear(), t0.getMonth(), 1), d => new Date(d.getFullYear(), d.getMonth() + 1, 1), r => `DATE(YEAR($A${r}),MONTH($A${r})+1,1)`, sM); meses.push(...mes);
+    if (t1 - t0 <= 92 * 864e5) { const l = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - (t0.getDay() + 6) % 7);
+      tablaFechas("Por semana (de lunes a domingo)", "Semana del", l, d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7), r => `($A${r}+7)`, sSem); }
+  }
+  // Por frente × estado (con totales) y por tipo de liberación
+  titulo("Por frente y estado");
+  const gFr = xlGrupos(vals, c.fr), hF = fila([{ v: "Frente", s: sH }, ...ests.map(k => ({ v: ESTADOS[k] || k, s: sH })), { v: "Total", s: sH }]), cT = xlCol(ests.length + 1); altos[hF - 1] = 30;
+  const fr0 = sig();
+  gFr.forEach(gr => { const r = sig(), cr = gr.t ? `(${FR}=$A${r})` : `(${FR}="")`;
+    fila([{ v: gr.t || "(sin frente)", s: sL }, ...ests.map((k, j) => ({ v: gr.filas.filter(i => regs[i].estado === k).length, f: `SUMPRODUCT(${cr}*(${EST}=${xlCol(j + 1)}$${hF})*${V})`, s: sN })), { v: gr.filas.length, f: `SUM(B${r}:${xlCol(ests.length)}${r})`, s: tot({ nf: "#,##0", bt: "thin", btc: C.linea }) }]); });
+  const fr1 = F.length, nombrados = gFr.filter(x => x.t).length;
+  fila([{ v: "Total", s: sTot }, ...ests.map((k, j) => ({ v: cuenta[k], f: `SUM(${xlCol(j + 1)}${fr0}:${xlCol(j + 1)}${fr1})`, s: sTotN })), { v: total, f: `SUM(${cT}${fr0}:${cT}${fr1})`, s: sTotN }]);
+  Object.assign(celFr, { v: nombrados, ...(nombrados ? { f: `COUNTIF(${cT}${fr0}:${cT}${fr0 + nombrados - 1},">0")` } : {}) });
+  titulo(soloLib ? "Por tipo de liberación" : "Por tipo de liberación (los registros sin tipo son aspas, levantamientos o dron)");
+  fila([{ v: "Tipo de liberación", s: sH }, { v: u, s: sH }, { v: "Metros de eje", s: sH }, { v: "%", s: sH }]); const t00 = sig();
+  xlGrupos(vals, c.tipo).forEach(gr => { const r = sig(), cr = gr.t ? `(${TI}=$A${r})` : `(${TI}="")`;
+    fila([{ v: gr.t || "(sin tipo)", s: sL }, { v: gr.filas.length, f: `SUMPRODUCT(${cr}*${V})`, s: sN }, { v: r2(gr.filas.reduce((t, i) => t + (xlLargo(regs[i]) || 0), 0)), f: `SUMPRODUCT(${cr}*${V},${LA})`, s: sD }, { v: total ? gr.filas.length / total : 0, f: `IF($B$${rTot}=0,0,B${r}/$B$${rTot})`, s: sP }]); });
+  const t11 = F.length;
+  fila([{ v: "Total", s: sTot }, { v: total, f: `SUM(B${t00}:B${t11})`, s: sTotN }, { v: r2(regs.reduce((t, r) => t + (xlLargo(r) || 0), 0)), f: `SUM(C${t00}:C${t11})`, s: sTotD }, { v: total ? 1 : 0, f: `SUM(D${t00}:D${t11})`, s: sTotP }]);
+  F.push(null); fila([{ v: "Los números se recalculan con la hoja «" + hojaN + "»: si la filtras o cambias un estado, un frente o una fecha, el Dashboard cuenta solo lo que queda visible.", s: est({ i: 1, sz: 9, c: C.gris }) }]);
+  // Gráficos nativos: estados (barras horizontales con el color de cada estado) y por mes (columnas)
+  const D = "'Dashboard'!", graf = [xlGrafico("Registros por estado", true, { f: `${D}$A$${e0}:$A$${e1}`, v: ests.map(k => ESTADOS[k] || k) }, [{ nombre: u, f: `${D}$B$${e0}:$B$${e1}`, v: ests.map(k => cuenta[k]), color: C.marca, colores: ests.map(k => xlColEst(k)[1]) }], { etiquetas: true })];
+  if (meses.length) { const [i0, i1] = meses, nm = F.slice(i0 - 1, i1), col = (l, j) => ({ nombre: ["Registrados en campo", "Con código generado", "Entregados a Calidad"][j], f: `${D}$${l}$${i0}:$${l}$${i1}`, v: nm.map(f => f[j + 1].v), color: [C.marca, "8A5300", "1E7A44"][j] });
+    graf.push(xlGrafico("Por mes", false, { f: `${D}$A$${i0}:$A$${i1}`, v: nm.map(f => xlFecha(f[0].v)), num: "mmm yyyy" }, ["B", "C", "D"].map(col))); }
+  const x0 = nC + 1, anclas = [[x0, 5, x0 + 8, 5 + Math.max(14, ests.length * 2 + 6)]]; if (graf.length > 1) anclas.push([x0, anclas[0][3] + 2, x0 + 8, anclas[0][3] + 20]);
+  const partes = [{ nombre: "xl/drawings/drawing1.xml", ct: "application/vnd.openxmlformats-officedocument.drawing+xml", texto: xlDibujo(anclas), rels: graf.map((_, i) => ({ id: `rId${i + 1}`, tipo: "chart", target: `../charts/chart${i + 1}.xml` })) },
+    ...graf.map((t, i) => ({ nombre: `xl/charts/chart${i + 1}.xml`, ct: "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", texto: t }))];
+  return { hoja: { nombre: "Dashboard", filas: F, anchos: [34, ...Array(nC - 1).fill(14)], unir, altos, activa: true, dibujo: "rId1", rels: [{ id: "rId1", tipo: "drawing", target: "../drawings/drawing1.xml" }] }, partes };
+}
+// Un gráfico de barras (barra: horizontal) con valores guardados (se ven sin recalcular). cat.num: categorías en número con ese formato
+function xlGrafico(titulo, barra, cat, series, op = {}) {
+  const relleno = c => `<c:spPr><a:solidFill><a:srgbClr val="${c}"/></a:solidFill></c:spPr>`, n = cat.v.length;
+  const pts = (v, txt) => v.map((x, i) => `<c:pt idx="${i}"><c:v>${txt ? xlX(x) : x}</c:v></c:pt>`).join("");
+  const catXml = cat.num ? `<c:numRef><c:f>${xlX(cat.f)}</c:f><c:numCache><c:formatCode>${xlX(cat.num)}</c:formatCode><c:ptCount val="${n}"/>${pts(cat.v)}</c:numCache></c:numRef>` : `<c:strRef><c:f>${xlX(cat.f)}</c:f><c:strCache><c:ptCount val="${n}"/>${pts(cat.v, true)}</c:strCache></c:strRef>`;
+  const lbl = op.etiquetas ? '<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>' : "";
+  const ser = series.map((s, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xlX(s.nombre)}</c:v></c:tx>${relleno(s.color)}<c:invertIfNegative val="0"/>${(s.colores || []).map((c, j) => `<c:dPt><c:idx val="${j}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/>${relleno(c)}</c:dPt>`).join("")}${lbl}<c:cat>${catXml}</c:cat><c:val><c:numRef><c:f>${xlX(s.f)}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${s.v.length}"/>${pts(s.v)}</c:numCache></c:numRef></c:val></c:ser>`).join("");
+  const letra = (sz, b) => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}"${b ? ' b="1"' : ""}><a:solidFill><a:srgbClr val="${XL_C.tinta}"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
+  const ejes = `<c:catAx><c:axId val="500"/><c:scaling><c:orientation val="${barra ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${barra ? "l" : "b"}"/>${cat.num ? `<c:numFmt formatCode="${xlX(cat.num)}" sourceLinked="0"/>` : ""}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${letra(900)}<c:crossAx val="501"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`
+    + `<c:valAx><c:axId val="501"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${barra ? "t" : "l"}"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="${XL_C.linea}"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${letra(900)}<c:crossAx val="500"/><c:crosses val="${barra ? "max" : "autoZero"}"/><c:crossBetween val="between"/></c:valAx>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="es-PE" sz="1200" b="1"><a:solidFill><a:srgbClr val="${XL_C.oscuro}"/></a:solidFill></a:rPr><a:t>${xlX(titulo)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:barChart><c:barDir val="${barra ? "bar" : "col"}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${ser}<c:gapWidth val="${barra ? 50 : 80}"/><c:axId val="500"/><c:axId val="501"/></c:barChart>${ejes}</c:plotArea>${series.length > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(900)}</c:legend>` : ""}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="${XL_C.linea}"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
+}
+// Dibujo de la hoja con los gráficos: cada ancla es [columna desde, fila desde, columna hasta, fila hasta] (desde 0)
+const xlDibujo = anclas => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">${anclas.map((a, i) => `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${a[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${a[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${a[2]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${a[3]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Gráfico ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`).join("")}</xdr:wsDr>`;
+/* ---------- Tabla dinámica de verdad (filas Frente, columnas Estado, cuenta de registros) sobre la hoja de datos, con su caché y
+   sus registros; Excel la actualiza al abrir (refreshOnLoad) y con clic derecho → Actualizar si se cambia la hoja ---------- */
+function xlPivote(est, X) {
+  const { regs, vals, cols, hojaN, ini, fin, ests } = X, C = XL_C, n = cols.length, iFr = X.c.fr, iEs = X.c.est;
+  const d2 = x => String(x).padStart(2, "0"), iso = d => `${d.getFullYear()}-${d2(d.getMonth() + 1)}-${d2(d.getDate())}T${d2(d.getHours())}:${d2(d.getMinutes())}:00`;
+  const vacio = v => v == null || v === "";
+  // Frente y Estado van con sus elementos compartidos (en el orden en que se muestran); las demás columnas, con su valor en cada registro
+  const orden = ests.map(k => (ESTADOS[k] || k).toLowerCase());
+  const comp = j => { const g = xlGrupos(vals, j); if (j === iEs) g.sort((a, b) => orden.indexOf(a.t.toLowerCase()) - orden.indexOf(b.t.toLowerCase())); const idx = new Map(); g.forEach((x, k) => idx.set(x.t.toLowerCase(), k)); return { g, idx }; };
+  const CF = { [iFr]: comp(iFr), [iEs]: comp(iEs) };
+  const campo = j => {
+    if (CF[j]) { const g = CF[j].g, bl = g.some(x => !x.t); return `<sharedItems${bl ? ' containsBlank="1"' : ""} count="${g.length}">${g.map(x => x.t ? `<s v="${xlX(x.t)}"/>` : "<m/>").join("")}</sharedItems>`; }
+    let s = 0, nu = 0, ent = true, fe = 0, bl = 0, largo = false, mn = null, mx = null, dmn = null, dmx = null;
+    vals.forEach(f => { const v = f[j]; if (vacio(v)) bl++; else if (v instanceof Date) { fe++; if (!dmn || v < dmn) dmn = v; if (!dmx || v > dmx) dmx = v; } else if (typeof v === "number") { nu++; if (!Number.isInteger(v)) ent = false; if (mn == null || v < mn) mn = v; if (mx == null || v > mx) mx = v; } else { s++; if (String(v).length > 255) largo = true; } });
+    const B = bl ? ' containsBlank="1"' : "", semi = bl ? "" : ' containsSemiMixedTypes="0"', N = nu ? ` containsNumber="1"${ent ? ' containsInteger="1"' : ""} minValue="${mn}" maxValue="${mx}"` : "", Df = fe ? ` containsDate="1" minDate="${iso(dmn)}" maxDate="${iso(dmx)}"` : "";
+    if (!s && !nu && !fe) return '<sharedItems containsNonDate="0" containsString="0" containsBlank="1"/>';
+    if (s && !nu && !fe) return `<sharedItems${B}${largo ? ' longText="1"' : ""}/>`;
+    if (!s && nu && !fe) return `<sharedItems${semi} containsString="0"${B}${N}/>`;
+    if (!s && !nu && fe) return `<sharedItems${semi} containsNonDate="0"${Df} containsString="0"${B}/>`;
+    return `<sharedItems containsMixedTypes="1"${s ? "" : ' containsString="0"'}${N}${Df}${B}${largo ? ' longText="1"' : ""}/>`;
+  };
+  const esFecha = j => vals.some(f => f[j] instanceof Date) && vals.every(f => vacio(f[j]) || f[j] instanceof Date);
+  const quien = S.perfil?.nombre || S.user?.displayName || S.email || "Liberaciones TSF3";
+  const def = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotCacheDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1" refreshOnLoad="1" refreshedBy="${xlX(quien)}" refreshedDate="${xlFecha(new Date())}" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="${regs.length}"><cacheSource type="worksheet"><worksheetSource ref="A${ini}:${xlCol(n - 1)}${fin}" sheet="${xlX(hojaN)}"/></cacheSource><cacheFields count="${n}">${cols.map((c, j) => `<cacheField name="${xlX(c[0])}" numFmtId="${esFecha(j) ? 14 : 0}">${campo(j)}</cacheField>`).join("")}</cacheFields></pivotCacheDefinition>`;
+  const valor = (v, j) => CF[j] ? `<x v="${CF[j].idx.get(vacio(v) ? "" : String(v).toLowerCase())}"/>` : vacio(v) ? "<m/>" : v instanceof Date ? `<d v="${iso(v)}"/>` : typeof v === "number" ? `<n v="${v}"/>` : `<s v="${xlX(v)}"/>`;
+  const rec = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotCacheRecords xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" count="${regs.length}">${vals.map(f => `<r>${f.map(valor).join("")}</r>`).join("")}</pivotCacheRecords>`;
+  const gF = CF[iFr].g, gE = CF[iEs].g, nF = gF.length, nE = gE.length, top = 4, ult = top + 2 + nF;
+  const items = g => `<items count="${g.length + 1}">${g.map((_, k) => `<item x="${k}"/>`).join("")}<item t="default"/></items>`, its = g => `${g.map((_, k) => k ? `<i><x v="${k}"/></i>` : "<i><x/></i>").join("")}<i t="grand"><x/></i>`;
+  const tabla = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="TablaDinamica1" cacheId="1" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" dataCaption="Valores" updatedVersion="6" minRefreshableVersion="3" useAutoFormatting="1" itemPrintTitles="1" createdVersion="6" indent="0" outline="1" outlineData="1" multipleFieldFilters="0" rowHeaderCaption="Frente" colHeaderCaption="Estado"><location ref="A${top}:${xlCol(nE + 1)}${ult}" firstHeaderRow="1" firstDataRow="2" firstDataCol="1"/><pivotFields count="${n}">${cols.map((_, j) => j === iFr ? `<pivotField axis="axisRow" showAll="0">${items(gF)}</pivotField>` : j === iEs ? `<pivotField axis="axisCol" showAll="0">${items(gE)}</pivotField>` : j === 0 ? '<pivotField dataField="1" showAll="0"/>' : '<pivotField showAll="0"/>').join("")}</pivotFields><rowFields count="1"><field x="${iFr}"/></rowFields><rowItems count="${nF + 1}">${its(gF)}</rowItems><colFields count="1"><field x="${iEs}"/></colFields><colItems count="${nE + 1}">${its(gE)}</colItems><dataFields count="1"><dataField name="Cantidad de registros" fld="0" subtotal="count" baseField="0" baseItem="0"/></dataFields><pivotTableStyleInfo name="PivotStyleMedium2" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="0" showLastColumn="1"/></pivotTableDefinition>`;
+  // Lo que muestra la tabla ya escrito en las celdas (lo ven los programas que no la recalculan)
+  const sH = est({ b: 1, bg: C.suave, c: C.oscuro, bd: C.linea }), sN = est({ bd: C.linea, nf: "#,##0" }), sL = est({ bd: C.linea }), sTot = est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave, nf: "#,##0" });
+  const setE = gE.map(e => new Set(e.filas)), cnt = (fr, k) => fr.filas.reduce((t, i) => t + (setE[k].has(i) ? 1 : 0), 0);
+  const filas = [[{ v: "Tabla dinámica: registros por frente y estado", s: est({ b: 1, sz: 14, c: C.oscuro }) }], [{ v: "Excel la actualiza al abrir. Si cambias la hoja «" + hojaN + "»: clic derecho sobre la tabla → Actualizar. Arrastra campos para ver otros cruces (tipo, capa, mes…).", s: est({ i: 1, sz: 9, c: C.gris }) }], null,
+    [{ v: "Cantidad de registros", s: sH }, { v: "Estado", s: sH }, ...gE.slice(1).map(() => ({ v: "", s: sH })), { v: "", s: sH }],
+    [{ v: "Frente", s: sH }, ...gE.map(e => ({ v: e.t || "(en blanco)", s: sH })), { v: "Total general", s: sH }],
+    ...gF.map(fr => [{ v: fr.t || "(en blanco)", s: sL }, ...gE.map((_, k) => { const m = cnt(fr, k); return { v: m || "", s: sN }; }), { v: fr.filas.length, s: sN }]),
+    [{ v: "Total general", s: sTot }, ...gE.map(e => ({ v: e.filas.length, s: sTot })), { v: regs.length, s: sTot }]];
+  return { cache: { id: 1, target: "pivotCache/pivotCacheDefinition1.xml" },
+    hoja: { nombre: "Tabla dinámica", filas, anchos: [30, ...gE.map(() => 16), 14], rels: [{ id: "rId1", tipo: "pivotTable", target: "../pivotTables/pivotTable1.xml" }] },
+    partes: [{ nombre: "xl/pivotCache/pivotCacheDefinition1.xml", ct: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml", texto: def, rels: [{ id: "rId1", tipo: "pivotCacheRecords", target: "pivotCacheRecords1.xml" }] },
+      { nombre: "xl/pivotCache/pivotCacheRecords1.xml", ct: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheRecords+xml", texto: rec },
+      { nombre: "xl/pivotTables/pivotTable1.xml", ct: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotTable+xml", texto: tabla, rels: [{ id: "rId1", tipo: "pivotCacheDefinition", target: "../pivotCache/pivotCacheDefinition1.xml" }] }] };
 }
 // Tramos que faltan liberar de una capa, con la misma marca
 function excelFalta(filasF, de) {
@@ -8286,7 +8491,8 @@ function excelFalta(filasF, de) {
 // Las filas resumidas del historial se leen completas antes (con aviso de progreso); sin señal no se exporta
 // para no sacar un Excel sin descripción ni fechas. «resumidos» (Panel sin señal) exporta lo que hay, avisado en «de».
 let exportando = false;
-async function exportarSel(regs, que = "seleccion", de, { resumidos = false } = {}) {
+// op.quitar y op.nombre van a excelRegistros (columnas que no salen y nombre del archivo)
+async function exportarSel(regs, que = "seleccion", de, { resumidos = false, ...op } = {}) {
   if (!regs.length || exportando) return;
   if (!resumidos && regs.some(r => r._res)) {
     const m = mapaCompletos(), n = regs.filter(r => r._res && !m.has(r.id)).length;
@@ -8299,44 +8505,99 @@ async function exportarSel(regs, que = "seleccion", de, { resumidos = false } = 
   }
   const vista = { todos: "Registros", bandeja: "Bandeja de gabinete", mis: "Mis registros", panel: "Panel", ajustes: "Ajustes" }[S.view] || "";
   if (!de) { const fl = S.view === "todos" ? S.filtro.todos : S.view === "mis" ? S.filtro.mis : null, act = fl ? activosReg(fl, S.view).map(x => x[1]) : []; de = `${que === "seleccion" ? "Seleccionados en " : ""}${vista}${act.length ? " · Filtros: " + act.join(" · ") : que === "lista" ? " · sin filtros" : ""}`; }
-  try { excelRegistros(regs, que, de); toast(`${regs.length} ${regs.length === 1 ? "registro exportado" : "registros exportados"} a Excel`); }
+  try { excelRegistros(regs, que, de, op); toast(`${regs.length} ${regs.length === 1 ? "registro exportado" : "registros exportados"} a Excel`); }
   catch (e) { console.error("excel", e); descargar(`registros_${que}_${hoyISO()}.csv`, "\ufeff" + csvRegistros(regs).map(csvLinea).join("\r\n"), "text/csv;charset=utf-8"); toast("No se pudo armar el Excel; se descargó en CSV.", "bad"); }
+}
+// «Exportar a Excel» de Registros y Mis registros: dice qué sale (cuántos y con qué filtros de la pantalla) y deja elegir las columnas.
+// Las exportaciones de pocos (selección, Bandeja, capa del Panel, importación) siguen de un clic con la elección guardada.
+function dialogoExportar(regs, que, filtros) {
+  const n = regs.length, vista = S.view === "mis" ? "Mis registros" : "Registros";
+  const d = dialogo("Exportar a Excel", `<p class="dlg-p">Se ${n === 1 ? "exporta <b>1 registro</b>" : `exportan <b>${n.toLocaleString("es-PE")} registros</b>`}: lo que se ve en ${vista}${filtros.length ? " con estos filtros" : ", sin filtros"}.</p>
+    ${filtros.length ? `<div class="fchips xfil">${filtros.map(t => `<span class="chip on">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${htmlColsXl(xlQuitadas())}
+    <p class="small muted xc-nota">El libro trae los datos, un «Dashboard» (estados, códigos, fechas y frentes, que se recalcula si filtras la hoja), una tabla dinámica y el resumen por capa.${puedeAjustes() ? " Para otras fechas o todo un frente: Ajustes → Exportar." : ""}</p>`,
+    () => { const q = leerColsXl(d); ls.set(xlClaveCols(), q); exportarSel(regs, que, undefined, { quitar: q }); }, "Descargar", { ancho: "medio", sinFoco: true });
+  ligarColsXl(d);
+  return d;
 }
 // Un texto que empieza por «=», «@», o «+»/«-» seguido de una letra, Excel lo ejecuta como fórmula: se le antepone « ' » (números, PK y cotas como «-12.5» o «+3» no se tocan)
 const formulaCsv = s => /^([=@]|[+-]\p{L})/u.test(s) ? "'" + s : s;
 function csvLinea(arr) { return arr.map(v => { const s = formulaCsv(v == null ? "" : String(v)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(","); }
 const fISO = diaDe; // el mismo «AAAA-MM-DD» en hora local (para el CSV y el Excel)
+// Ajustes → Exportar: la exportación completa. Filtros de filas (fecha de liberación, estructura, frente, tipo, actividad y estado),
+// columnas del Excel y cuántos salen. Firebase se lee al pulsar (Contar o Descargar) y solo por fechas: los demás filtros se aplican
+// aquí sin volver a leer, y lo leído sirve CACHE_HIST_MS para el mismo rango. Los dos CSV usan los mismos filtros.
 function ajExportar() {
-  cuerpoAj();
-  const A = S.aj; A.exp ||= { desde: hoyISO().slice(0, 8) + "01", hasta: hoyISO(), est: "" };
-  $("#ajBody").innerHTML = `
-  <p class="muted small" style="margin:0 0 12px">Descarga un CSV que se abre en Excel. «Registros» tiene las mismas columnas que el Excel de protocolos (una fila por liberación). «Avance diario» resume por día, frente, tipo y capa cuántas se registraron, se generaron y se entregaron, y los metros liberados.</p>
-  <div class="card filters" style="grid-template-columns:1fr 1fr 2fr">
-    <div class="f"><label for="xDesde">Desde</label><input id="xDesde" type="date" value="${esc(A.exp.desde)}"></div>
-    <div class="f"><label for="xHasta">Hasta</label><input id="xHasta" type="date" value="${esc(A.exp.hasta)}"></div>
-    <div class="f"><label for="xEst">Estructura</label><select id="xEst"><option value="">Todas</option>${S.listas.estructuras.map(e => `<option value="${esc(e.id)}" ${A.exp.est === e.id ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")}</select></div>
-    <div class="f" style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mini" data-r="hoy">Hoy</button><button type="button" class="mini" data-r="semana">Últimos 7 días</button><button type="button" class="mini" data-r="mes">Este mes</button><button type="button" class="mini" data-r="todo">Todo</button></div>
+  const body = cuerpoAj(), A = S.aj; A.exp ||= { desde: hoyISO().slice(0, 8) + "01", hasta: hoyISO(), est: "" };
+  const F = A.exp; F.sub ??= ""; F.tipo ??= ""; F.act ??= ""; if (!Array.isArray(F.st)) F.st = [];
+  const ops = (lista, sel, todos) => `<option value="">${todos}</option>` + lista.map(x => `<option value="${esc(x.id)}" ${sel === x.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("");
+  // El frente depende de la estructura (con todos sus frentes, también los desactivados: los registros viejos los usan)
+  const frentes = () => `<option value="">Todos</option>` + S.listas.estructuras.filter(e => !F.est || e.id === F.est).map(e => `<optgroup label="${esc(e.nombre)}">${(e.subs || []).map(x => `<option value="${esc(x.id)}" ${F.sub === x.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</optgroup>`).join("");
+  const chipsSt = () => [["", "Todos"], ...xlOrdenEst().map(k => [k, ESTADOS[k]])].map(([k, t]) => `<button type="button" class="chip" data-xst="${k}" aria-pressed="${k ? F.st.includes(k) : !F.st.length}">${esc(t)}</button>`).join("");
+  body.innerHTML = `
+  <p class="muted small" style="margin:0 0 12px">Descarga en Excel los registros que cumplen estos filtros: la hoja de datos con las columnas que elijas, un «Dashboard» con totales por estado, fecha, frente y tipo (se recalcula si filtras la hoja), una tabla dinámica y el resumen por capa. Los CSV usan los mismos filtros: «Registros» con las columnas del Excel de protocolos y «Avance diario» por día, frente, tipo y capa.</p>
+  <div class="card filters xexp">
+    <div class="f"><label for="xDesde">Desde (fecha de liberación)</label><input id="xDesde" type="date" value="${esc(F.desde)}"></div>
+    <div class="f"><label for="xHasta">Hasta</label><input id="xHasta" type="date" value="${esc(F.hasta)}"></div>
+    <div class="f xatajos"><button type="button" class="mini" data-r="hoy">Hoy</button><button type="button" class="mini" data-r="semana">Últimos 7 días</button><button type="button" class="mini" data-r="mes">Este mes</button><button type="button" class="mini" data-r="todo">Todo</button></div>
+    <div class="f"><label for="xEst">Estructura</label><select id="xEst">${ops(S.listas.estructuras, F.est, "Todas")}</select></div>
+    <div class="f"><label for="xSub">Frente</label><select id="xSub">${frentes()}</select></div>
+    <div class="f"><label for="xTipo">Tipo de liberación</label><select id="xTipo">${opcionesTipo(F.tipo)}</select></div>
+    <div class="f"><label for="xAct">Actividad</label><select id="xAct">${ops(S.listas.actividades, F.act, "Todas")}</select></div>
+    <div class="f xest"><span class="flabel">Estado (puedes marcar varios)</span><div class="chips" id="xSt" role="group" aria-label="Estado">${chipsSt()}</div></div>
   </div>
-  <div class="card section"><div class="actions" style="margin:0 0 10px"><button type="button" class="btn pri" id="xReg">Descargar registros (CSV)</button><button type="button" class="btn sec" id="xDia">Descargar avance diario (CSV)</button></div><p class="small muted" id="xEst2" style="margin:0 0 8px"></p></div>`;
-  const leer = () => { A.exp.desde = $("#xDesde").value; A.exp.hasta = $("#xHasta").value; A.exp.est = $("#xEst").value; };
-  $("#ajBody").addEventListener("click", e => {
+  <div class="card section" id="xCols">${htmlColsXl(xlQuitadas())}</div>
+  <div class="card section xsal"><p class="xcuenta" id="xCuenta" aria-live="polite"></p>
+    <div class="actions" style="margin:0 0 10px"><button type="button" class="btn pri" id="xXl">Descargar Excel</button><button type="button" class="btn sec" id="xContar">Contar</button></div>
+    <div class="actions" style="margin:0 0 10px"><button type="button" class="btn sec" id="xReg">Registros (CSV)</button><button type="button" class="btn sec" id="xDia">Avance diario (CSV)</button></div>
+    <p class="small muted" id="xEst2" style="margin:0 0 8px"></p></div>`;
+  const leerF = () => { F.desde = $("#xDesde").value; F.hasta = $("#xHasta").value; F.est = $("#xEst").value; F.sub = $("#xSub").value; F.tipo = $("#xTipo").value; F.act = $("#xAct").value; };
+  const pasa = r => (!F.est || r.estructuraId === F.est) && (!F.sub || r.subestructuraId === F.sub) && (!F.tipo || r.tipoId === F.tipo) && (!F.act || r.actividad === F.act) && (!F.st.length || F.st.includes(r.estado));
+  const clave = () => F.desde + "|" + F.hasta;
+  const contar = () => { const c = A.expLeido, el = $("#xCuenta"); if (!el) return;
+    if (c && c.k === clave()) { const n = c.regs.filter(pasa).length; el.innerHTML = `<b>${n.toLocaleString("es-PE")}</b> ${n === 1 ? "registro sale" : "registros salen"} con estos filtros <span class="muted">(de ${c.regs.length.toLocaleString("es-PE")} con esas fechas)</span>`; }
+    else el.textContent = "Pulsa «Contar» para saber cuántos registros salen: se leen una vez y después cada filtro cuenta al instante."; };
+  contar();
+  const deTexto = () => { const d = x => x.split("-").reverse().join("/"), nm = (l, id) => l.find(x => x.id === id)?.nombre || id;
+    return ["Ajustes → Exportar", `Fecha de liberación del ${d(F.desde)} al ${d(F.hasta)}`, F.est && "Estructura: " + nm(S.listas.estructuras, F.est), F.sub && "Frente: " + (nom(L.sub(F.sub)) || F.sub), F.tipo && "Tipo: " + (nom(L.tipo(F.tipo)) || F.tipo), F.act && "Actividad: " + (nom(L.act(F.act)) || F.act), F.st.length && "Estado: " + F.st.map(etqEstado).join(" + ")].filter(Boolean).join(" · "); };
+  body.addEventListener("click", e => {
+    const s = e.target.closest("[data-xst]"); if (s) { const k = s.dataset.xst; F.st = !k ? [] : F.st.includes(k) ? F.st.filter(x => x !== k) : [...F.st, k]; $("#xSt").innerHTML = chipsSt(); contar(); return; }
     const r = e.target.closest("[data-r]"); if (!r) return;
-    const t = new Date(), iso = diaDe;
-    const k = r.dataset.r; let d0 = new Date(t);
+    const t = new Date(), k = r.dataset.r; let d0 = new Date(t);
     if (k === "semana") d0.setDate(t.getDate() - 6); if (k === "mes") d0.setDate(1); if (k === "todo") d0 = new Date(2020, 0, 1);
-    $("#xDesde").value = iso(d0); $("#xHasta").value = iso(t);
+    $("#xDesde").value = diaDe(d0); $("#xHasta").value = diaDe(t); leerF(); contar();
   });
+  body.addEventListener("change", e => {
+    if (e.target.matches("[data-xc]")) return;
+    leerF();
+    if (e.target.id === "xEst") { if (F.sub && !S.listas.estructuras.find(x => x.id === F.est)?.subs?.some(x => x.id === F.sub) && F.est) F.sub = ""; $("#xSub").innerHTML = frentes(); }
+    contar();
+  });
+  ligarColsXl($("#xCols"), () => ls.set(xlClaveCols(), leerColsXl($("#xCols"))));
+  const bts = ["#xXl", "#xContar", "#xReg", "#xDia"], ocupar = on => bts.forEach(s => { const b = $(s); if (b) b.disabled = on; });
+  // Se lee de Firebase solo si cambió el rango de fechas o lo leído ya es viejo
+  async function leer() {
+    const { desde, hasta } = F, c = A.expLeido;
+    if (c && c.k === clave() && Date.now() - c.t < CACHE_HIST_MS) return c.regs;
+    if (!navigator.onLine) { toast("Se necesita señal para exportar.", "bad"); return null; }
+    const snap = await getDocs(query(collection(db, "liberaciones"), where("fechaCampo", ">=", Timestamp.fromDate(new Date(desde + "T00:00:00"))), where("fechaCampo", "<=", Timestamp.fromDate(new Date(hasta + "T23:59:59"))), orderBy("fechaCampo")));
+    const regs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.estado !== "X" && !r.borrado);
+    A.expLeido = { k: desde + "|" + hasta, t: Date.now(), regs }; return regs;
+  }
+  $("#xXl").addEventListener("click", () => exportar("xl"));
+  $("#xContar").addEventListener("click", () => exportar("contar"));
   $("#xReg").addEventListener("click", () => exportar("reg"));
   $("#xDia").addEventListener("click", () => exportar("dia"));
   async function exportar(tipo) {
-    leer(); const { desde, hasta, est } = A.exp;
+    leerF(); const { desde, hasta } = F;
     if (!desde || !hasta || desde > hasta) { toast("Revisa las fechas.", "bad"); return; }
-    if (!navigator.onLine) { toast("Se necesita señal para exportar.", "bad"); return; }
-    const st = $("#xEst2"); st.textContent = "Leyendo registros…"; $("#xReg").disabled = $("#xDia").disabled = true;
+    const st = $("#xEst2"); st.textContent = "Leyendo registros…"; ocupar(true);
     try {
-      const snap = await getDocs(query(collection(db, "liberaciones"), where("fechaCampo", ">=", Timestamp.fromDate(new Date(desde + "T00:00:00"))), where("fechaCampo", "<=", Timestamp.fromDate(new Date(hasta + "T23:59:59"))), orderBy("fechaCampo")));
-      const regs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.estado !== "X" && !r.borrado && (!est || r.estructuraId === est));
-      if (!regs.length) { st.textContent = "No hay registros en ese rango."; return; }
+      const todos = await leer(); if (!todos) { st.textContent = ""; return; }
+      contar(); const regs = todos.filter(pasa);
+      if (!regs.length) { st.textContent = todos.length ? "Ningún registro cumple esos filtros." : "No hay registros en ese rango."; return; }
+      if (tipo === "contar") { st.textContent = ""; return; }
+      if (tipo === "xl") { const nombre = `registros_${desde}_${hasta}.xlsx`; await exportarSel(regs, `${desde}_${hasta}`, deTexto(), { nombre, quitar: leerColsXl($("#xCols")) }); st.textContent = `${nombre}: ${regs.length.toLocaleString("es-PE")} ${regs.length === 1 ? "registro" : "registros"}.`; return; }
       let nombre, lineas;
       if (tipo === "reg") {
         lineas = csvRegistros(regs);
@@ -8355,10 +8616,10 @@ function ajExportar() {
         lineas = [["Fecha", "Estructura", "Sub-Estructura", "Tipo de Liberacion", "Capa", "Registradas en campo", "Metros registrados", "Codigos generados", "Entregadas a Calidad", "Pendientes de ese dia", "Rechazadas"], ...filas.map(o => [o.f, nom(L.est(o.r.estructuraId)), nom(L.sub(o.r.subestructuraId)), nom(L.tipo(o.r.tipoId)), capaN(o.r), o.reg, Math.round(o.m * 10) / 10, o.gen, o.ent, o.pend, o.rech])];
         nombre = `avance_diario_${desde}_${hasta}.csv`;
       }
-      descargar(nombre, "\ufeff" + lineas.map(csvLinea).join("\r\n"), "text/csv;charset=utf-8");
+      descargar(nombre, "﻿" + lineas.map(csvLinea).join("\r\n"), "text/csv;charset=utf-8");
       st.textContent = `${nombre}: ${lineas.length - 1} filas de ${regs.length} registros.`;
     } catch (e) { console.error(e); st.textContent = "No se pudo exportar: " + (e.code === "failed-precondition" ? "Firebase pide un índice; abre la consola del navegador y sigue el enlace." : errGuardar(e)); }
-    finally { $("#xReg").disabled = $("#xDia").disabled = false; }
+    finally { ocupar(false); }
   }
 }
 
