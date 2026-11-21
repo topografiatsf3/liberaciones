@@ -113,7 +113,7 @@ const cabe = p => p.evaluate(() => { const w = document.querySelector('.twrap'),
   ok(!/sin progresiva/.test(await p.textContent('#pNota')), 'R3: la nota ya no repite esos avisos');
   // Ronda 3: en celular el recuadro y la leyenda van plegados en una línea, las vistas en una sola fila y el gráfico se ve sin desplazarse
   ok(await p.$eval('#pAvisos details.pav-d', d => !d.open && d.querySelector('summary').getBoundingClientRect().height <= 48) && /4 datos para corregir/.test(await p.textContent('#pAvisos summary')), 'C2: el recuadro de avisos va plegado en una línea («4 datos para corregir»)');
-  ok(await p.$eval('.ley-d', d => !d.open && d.querySelectorAll('.ley-mini i').length === 6), 'C2: la leyenda va plegada con sus 6 muestras de color');
+  ok(await p.$eval('.ley-d', d => !d.open && d.querySelectorAll('.ley-mini i').length === 7), 'C2: la leyenda va plegada con sus 7 muestras de color (también «Validado por CQA»)');
   ok(await p.$$eval('.chart-h .tabs button', bs => new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size === 1), 'C2: las vistas del panel van en una sola fila');
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200);
   ok(await p.$eval('#chart .ojo', o => o.getBoundingClientRect().top < innerHeight - 70), 'C2: la primera capa del gráfico se ve sin desplazarse');

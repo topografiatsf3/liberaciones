@@ -26,7 +26,7 @@ let b;
 
   await p.click('[data-v="todos"]'); await p.waitForSelector('.rtab tr[data-id="f1"]');
   const opciones = await p.$$eval('#rfFc option', os => os.map(o => o.textContent));
-  ok(opciones.join('|') === 'Fecha de liberación|Fecha de entrega|Entrega a Calidad', 'el filtro «Filtrar por» usa los nombres nuevos: ' + opciones.join(', '));
+  ok(opciones.join('|') === 'Fecha de liberación|Fecha de entrega|Entrega a Calidad|Validación CQA', 'el filtro «Filtrar por» usa los nombres nuevos: ' + opciones.join(', '));
 
   await p.click('.rtab tr[data-id="f1"] td:nth-child(4)'); await p.waitForSelector('#sheet.on');
   const kv = await p.$$eval('#sheet dl.kv dt', ds => ds.map(d => d.textContent));

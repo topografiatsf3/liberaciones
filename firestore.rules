@@ -67,7 +67,7 @@ service cloud.firestore {
     // y, si el registro tiene frente, la superficie guardada en el Modelo 2D (supId). Una lista inventada ([{}], ["x"]) no sirve.
     function entregaConXml() {
       let x = request.resource.data.get('xmlEntrega', []);
-      return request.resource.data.get('estado', '') != 'EC' || resource.data.get('estado', '') == 'EC'
+      return request.resource.data.get('estado', '') != 'EC' || resource.data.get('estado', '') in ['EC', 'VC']
         || (x is list && x.size() > 0 && x[0] is map
             && x[0].get('archivo', '') is string && x[0].get('archivo', '') != ''
             && x[0].get('codigo', '') is string && x[0].get('codigo', '') != ''
@@ -80,18 +80,25 @@ service cloud.firestore {
     //   observar: pendiente o en proceso → observado
     //   rechazar: pendiente u observado → rechazado
     //   entregar a Calidad: en proceso → entregado
+    //   validado por CQA: entregado → validado, siempre con el enlace al documento validado; «quitar la validación»: validado → entregado
     //   devolver a pendientes: observado, en proceso o rechazado → pendiente
     //   «Deshacer» de devolver: pendiente → observado, en proceso (con su código) o rechazado (ya están arriba)
     //   sin cambiar el estado: capa, carpeta, «Enterado», papelera y restaurar
     function pasoDeEstado() {
       let de = resource.data.get('estado', '');
       let a = request.resource.data.get('estado', '');
-      return a == de
+      return (a != 'VC' || conLinkCqa()) && (a == de
         || (a == 'EP' && de in ['PT', 'OB'] && request.resource.data.get('numero', '') != '')
         || (a == 'OB' && de in ['PT', 'EP'])
         || (a == 'RE' && de in ['PT', 'OB'])
-        || (a == 'EC' && de == 'EP')
-        || (a == 'PT' && de in ['OB', 'EP', 'RE']);
+        || (a == 'EC' && de in ['EP', 'VC'])
+        || (a == 'VC' && de == 'EC')
+        || (a == 'PT' && de in ['OB', 'EP', 'RE']));
+    }
+    // «Validado por CQA» lleva siempre el enlace (http o https, sin espacios) al documento validado
+    function conLinkCqa() {
+      let l = request.resource.data.get('cqaLink', '');
+      return l is string && l.size() <= 1000 && l.matches('https?://[^ ]+');
     }
     // Código SKT-TOP único: una vez puesto, el número (y los protocolos con sus números) no cambia.
     // Un número nuevo solo vale si en la misma transacción el correlativo sube y el número termina en «último + 1»

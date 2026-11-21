@@ -31,12 +31,14 @@
   --pt:#56636e; --pt-bg:#e9edf0;
   --ep:#9a5a00; --ep-bg:#f8ecd9;
   --ec:#1f7a45; --ec-bg:#e1f0e6;
+  /* Validado por CQA: índigo, para que no se confunda con el verde de «Entregado a Calidad» */
+  --vc:#2c3e9e; --vc-bg:#e4e8f7;
   --ob:#b8321a; --ob-bg:#f8e3de;
   --na:#4f6170; --na-bg:#eceff2;
   --re:#7a2d6b; --re-bg:#f1e3ee;
   --solapa:#7a4400; --solapa-bg:#fbecd0;
   /* Colores del gráfico (tramos por estado y tramas) */
-  --g-pt:#8a99a6; --g-ep:#e0a030; --g-ec:#2e9a5c; --g-ob:#d4553a;
+  --g-pt:#8a99a6; --g-ep:#e0a030; --g-ec:#2e9a5c; --g-vc:#4052b5; --g-ob:#d4553a;
   /* «Falta liberar» va en arena tenue y neutra: el rojo queda solo para Observado */
   --falta-a:#fbf8f3; --falta-b:#e5dccf; --falta-borde:#9c8a70; --falta-txt:#5e4b35;
   --nolib-a:#c4ceca; --nolib-b:#aebab5; --nolib-txt:#56655f;
@@ -188,6 +190,13 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 .xml-err:empty{display:none}
 .xml-err{margin-top:8px;color:var(--ob);font-size:13px}
 .xml-err p{margin:0 0 4px}
+/* Validar por CQA: códigos que se validan, aviso del enlace y el enlace en la ficha */
+.cqa-l{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto}
+.cqa-l li{font-family:var(--f-mono);font-size:12.5px;background:var(--vc-bg);color:var(--vc);border-radius:6px;padding:3px 8px}
+.cqa-err:empty{display:none}
+.cqa-err{margin-top:6px;color:var(--ob);font-size:13px;font-weight:600}
+.cqa-url{word-break:break-all;font-family:var(--f-mono);font-size:12px}
+@media (max-width:759px){#bPorValidar{min-height:var(--h-btn)}}
 /* iPhone: los campos de fecha no respetan el ancho y el texto sale centrado y cortado */
 @supports (-webkit-touch-callout:none){
   input[type=date],input[type=datetime-local],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
@@ -355,7 +364,7 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 .stat{padding:12px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
 .stat b{display:block;font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .stat span{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.stat.PT b{color:var(--pt)} .stat.EP b{color:var(--ep)} .stat.EC b{color:var(--ec)}
+.stat.PT b{color:var(--pt)} .stat.EP b{color:var(--ep)} .stat.EC b{color:var(--ec)} .stat .vc{color:var(--vc);font-weight:600}
 .chartbox{padding:14px 14px 10px;margin-bottom:12px}
 .chart-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .chart-h h2{font-size:16px;font-weight:700;margin:0;margin-right:auto}
@@ -631,7 +640,7 @@ h1,h2,h3{text-wrap:balance}
 .st.seg{margin-left:4px}.st.seg.por{background:var(--surface);color:var(--ink);border:1px dashed var(--line-strong)}
 .rtab .tcod .st.seg{margin-left:0;margin-top:3px}
 .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.st.PT{background:var(--pt-bg);color:var(--pt)} .st.EP{background:var(--ep-bg);color:var(--ep)} .st.EC{background:var(--ec-bg);color:var(--ec)} .st.OB{background:var(--ob-bg);color:var(--ob)} .st.NA,.st.X{background:var(--na-bg);color:var(--na)} .st.RE{background:var(--re-bg);color:var(--re)}
+.st.PT{background:var(--pt-bg);color:var(--pt)} .st.EP{background:var(--ep-bg);color:var(--ep)} .st.EC{background:var(--ec-bg);color:var(--ec)} .st.VC{background:var(--vc-bg);color:var(--vc)} .st.OB{background:var(--ob-bg);color:var(--ob)} .st.NA,.st.X{background:var(--na-bg);color:var(--na)} .st.RE{background:var(--re-bg);color:var(--re)}
 .item .nota.re{background:var(--re-bg);color:var(--re);border-left-color:var(--re)}
 .item.nota{background:var(--ob-bg);color:var(--ob);border:0;border-left:3px solid var(--ob);border-radius:4px;font-weight:600;font-size:14px;padding:8px 12px;margin:10px 0 0}
 .item.nota.re{background:var(--re-bg);color:var(--re);border-left-color:var(--re)}
@@ -1540,7 +1549,7 @@ const TOK = (() => { const cs = getComputedStyle(document.documentElement), g = 
   return { ink: g("ink"), muted: g("muted"), line: g("line"), lineStrong: g("line-strong"), surface2: g("surface-2"), pista: g("pista"), rejilla: g("rejilla"),
     faltaA: g("falta-a"), faltaB: g("falta-b"), faltaBorde: g("falta-borde"), nolibA: g("nolib-a"), nolibB: g("nolib-b"),
     eje: g("eje"), ejeSel: g("eje-sel"), sinreg: g("sinreg"), fueraA: g("fuera-a"), fueraB: g("fuera-b"), fueraBorde: g("fuera-borde"),
-    gPt: g("g-pt"), gEp: g("g-ep"), gEc: g("g-ec"), gOb: g("g-ob") }; })();
+    gPt: g("g-pt"), gEp: g("g-ep"), gEc: g("g-ec"), gVc: g("g-vc"), gOb: g("g-ob") }; })();
 
 const firebaseConfig = {
   apiKey: "AIzaSyCZZi16tUo8A8rrLk82XmInKkh-BlpvLn8",
@@ -1632,7 +1641,11 @@ const LISTAS_INICIALES = {
 };
 
 const ROLES = { topografo: "Topógrafo", operario: "Operario", gabinete: "Gabinete", jefe: "Jefe de área", admin: "Administrador" };
-const ESTADOS = { PT: "Pendiente topografía", EP: "En proceso", EC: "Entregado a Calidad", OB: "Observado", RE: "Rechazado", X: "Eliminado", NA: "No lleva código" };
+const ESTADOS = { PT: "Pendiente topografía", EP: "En proceso", EC: "Entregado a Calidad", VC: "Validado por CQA", OB: "Observado", RE: "Rechazado", X: "Eliminado", NA: "No lleva código" };
+// «Validado por CQA» (VC) es el paso después de «Entregado a Calidad»: para el avance, los recuentos de entregas, las fotos y el
+// Modelo 2D un validado sigue siendo un entregado. Tiene su propio chip, color, filtro y fila de leyenda
+const ENTREGADOS = ["EC", "VC"];
+const entregado = r => !!r && ENTREGADOS.includes(r.estado);
 // Seguimiento de lo que no lleva código: las aspas se «procesan» (jefe de área y administrador) y los levantamientos se dan por «enterados» (gabinete, jefe de área y administrador).
 // Una sola regla para todas las pantallas (tabla, lista, ficha, menú, Ctrl+K) y para los chips de filtro de Registros.
 const SEGUIM = { porproc: ["Por procesar", "Por procesar"], proc: ["Procesado", "Procesadas"], porver: ["Por ver", "Por ver"], ent: ["Enterado", "Enterados"] };
@@ -3413,7 +3426,7 @@ function guardar() {
       if (t0 === t1) { S._choqueOk = true; return guardar(); }
       const quien = d.editadoPor === S.email ? "tú (desde otro equipo)" : (S.usuarios.find(u => u.id === d.editadoPor)?.nombre || d.editadoPor || "otra persona");
       const dif = cambiosDe(E, d), est = d.estado !== E.estado;
-      const editable = esAdmin() || (d.creadoPor === S.email && ["PT", "OB", "NA"].includes(d.estado));
+      const editable = d.estado !== "VC" && (esAdmin() || (d.creadoPor === S.email && ["PT", "OB", "NA"].includes(d.estado)));
       const det = `<p class="dlg-p">Mientras editabas, <b>${esc(quien)}</b> cambió este registro${est ? ` · ahora está «${esc(ESTADOS[d.estado] || d.estado)}»` : ""}.</p>${dif.length ? `<ul class="solist">${dif.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${d.estado === "OB" && d.notaObservacion ? `<p class="dlg-p"><b>Observación:</b> ${esc(d.notaObservacion)}</p>` : ""}`;
       if (!editable) { dialogo("Ya no se puede guardar", det + `<p class="muted small" style="margin:8px 0 0">Lo que escribiste sigue en el formulario. Habla con gabinete si hace falta corregirlo.</p>`, () => {}, "Entendido", { soloCerrar: true }); return; }
       dialogo("Alguien cambió este registro", det + `<p class="muted small" style="margin:8px 0 0">Si guardas, tus datos reemplazan los de arriba.</p>`,
@@ -3576,7 +3589,7 @@ function textoResumen(regs) {
   const frente = frenteDe;
   const linea = r => {
     const largo = r.pkInicio != null && r.pkFin != null ? r.pkFin - r.pkInicio : 0;
-    const est = r.numero ? r.numero + masCodigos(r).replace(/<[^>]+>/g, "") + (r.estado === "EC" ? " entregado" : r.estado === "OB" ? " observado" : "") : (ESTADOS[r.estado] || r.estado) + (seguimientoDe(r) ? " · " + SEGUIM[seguimientoDe(r)][0].toLowerCase() : "");
+    const est = r.numero ? r.numero + masCodigos(r).replace(/<[^>]+>/g, "") + (r.estado === "VC" ? " validado CQA" : r.estado === "EC" ? " entregado" : r.estado === "OB" ? " observado" : "") : (ESTADOS[r.estado] || r.estado) + (seguimientoDe(r) ? " · " + SEGUIM[seguimientoDe(r)][0].toLowerCase() : "");
     if (r.actividad === "LIB") return `• ${[nom(L.tipo(r.tipoId)) || "Liberación", capaDe(r), r.pkInicio != null ? rangoPk(r.pkInicio, r.pkFin) + (largo > 0 ? ` (${mts(largo)})` : "") : "", est].filter(Boolean).join(" · ")}`;
     const d = (r.descripcion || "").replace(/\s+/g, " ").trim();
     return `• ${[nom(L.act(r.actividad), r.actividad), d.length > 70 ? d.slice(0, 68) + "…" : d, r.pkInicio != null ? rangoPk(r.pkInicio, r.pkFin) : "", r.numero ? est : ""].filter(Boolean).join(" · ")}`;
@@ -3719,8 +3732,8 @@ const tablaPC = () => (enPC() || MEDIO.matches) && poder();
    Con un filtro de fechas, Registros pide a Firebase justo ese rango (así encuentra también registros antiguos). */
 const CAMPOS_RF = ["fecha", "f1", "f2", "fc", "tipo", "sub", "topo", "act", "equipo", "capa"];
 const FECHAS_RF = [["", "Todas"], ["hoy", "Hoy"], ["ayer", "Ayer"], ["sem", "Esta semana"], ["7d", "Últimos 7 días"], ["mes", "Este mes"], ["dia", "Un día"], ["rango", "Entre fechas"]];
-// Qué fecha se filtra: la de campo (por defecto), la de liberación (código) o la de entrega a Calidad
-const FECHA_CAMPO = { "": ["fechaCampo", "Fecha de liberación"], lib: ["fechaLiberacion", "Fecha de entrega"], ent: ["fechaEntrega", "Entrega a Calidad"] };
+// Qué fecha se filtra: la de campo (por defecto), la de liberación (código), la de entrega a Calidad o la de validación por CQA
+const FECHA_CAMPO = { "": ["fechaCampo", "Fecha de liberación"], lib: ["fechaLiberacion", "Fecha de entrega"], ent: ["fechaEntrega", "Entrega a Calidad"], cqa: ["cqaFecha", "Validación CQA"] };
 const campoFecha = fl => (FECHA_CAMPO[fl.fc || ""] || FECHA_CAMPO[""])[0];
 // Filtros de Registros y Mis registros que se recuerdan al recargar (por persona; la búsqueda escrita no)
 const guardarFiltros = () => { const q = x => { const { q: _q, pap, hist: _hist, lote, ...resto } = x; return resto; }; ls.set("lib.filtros." + S.email, { mis: q(S.filtro.mis), todos: q(S.filtro.todos) }); };
@@ -3745,7 +3758,7 @@ function rangoFecha(fl) {
 function textoFecha(fl) {
   let a = isoAFecha(fl.f1), b = isoAFecha(fl.f2); if (a && b && a > b) [a, b] = [b, a];
   const t = { hoy: "Hoy", ayer: "Ayer", sem: "Esta semana", "7d": "Últimos 7 días", mes: "Este mes", dia: a ? dd(a) : "", rango: a && b ? `${dd(a)} al ${dd(b)}` : a ? "Desde " + dd(a) : b ? "Hasta " + dd(b) : "" }[fl.fecha] || "";
-  return t && fl.fc ? (fl.fc === "ent" ? "Entregados: " : "Liberados: ") + t : t;
+  return t && fl.fc ? (fl.fc === "ent" ? "Entregados: " : fl.fc === "cqa" ? "Validados: " : "Liberados: ") + t : t;
 }
 /* Filtros de varias opciones (versión 33): cada campo guarda una lista separada por comas; en el celular sigue siendo una sola */
 const lstF = v => v ? String(v).split(",").filter(Boolean) : [];
@@ -3954,7 +3967,7 @@ function pintarLista(cual) {
   const lim = cual === "todos" ? S.verTodos : (S.verMis ||= PAG_MIS);
   const idsVis = new Set(vis.map(r => r.id)); [...sel].forEach(id => { if (!idsVis.has(id)) sel.delete(id); });
   const nPend = (cuenta.PT || 0) + (cuenta.OB || 0);
-  const chips = [["", "Todos", ante.length], ...(nPend && (cuenta.OB || 0) && (cuenta.PT || 0) ? [["PT,OB", "Pendientes + observados", nPend]] : []), ...["PT", "EP", "EC", "OB", "RE", "NA"].map(k => [k, ESTADOS[k], cuenta[k] || 0]), ...Object.keys(SEGUIM).map(k => [k, SEGUIM[k][1], cuenta[k] || 0])].filter(c => c[0] === "" || c[2] > 0 || c[0] === fl.st || sts.includes(c[0]));
+  const chips = [["", "Todos", ante.length], ...(nPend && (cuenta.OB || 0) && (cuenta.PT || 0) ? [["PT,OB", "Pendientes + observados", nPend]] : []), ...["PT", "EP", "EC", "VC", "OB", "RE", "NA"].map(k => [k, ESTADOS[k], cuenta[k] || 0]), ...Object.keys(SEGUIM).map(k => [k, SEGUIM[k][1], cuenta[k] || 0])].filter(c => c[0] === "" || c[2] > 0 || c[0] === fl.st || sts.includes(c[0]));
   const tabla = tablaPC();
   // Computadora: columna de filtros con conteos y cabeceras que ordenan y filtran
   const facOff = ls.get("lib.facOff", false), colFil = tabla && !pap && innerWidth >= CORTE_AMPLIO && !facOff, puedeCol = tabla && !pap && innerWidth >= CORTE_AMPLIO, keysF = cual === "todos" ? ["sub", "tipo", "capa", "topo", "act", "equipo"] : ["sub", "tipo", "capa", "act"];
@@ -3975,7 +3988,7 @@ function pintarLista(cual) {
   // La barra de acciones en grupo se arma aparte para actualizarla al marcar sin redibujar toda la lista
   const bulkHtml = () => { const ns = sel.size, selRegs = vis.filter(r => sel.has(r.id)); return !tabla ? "" : `<div class="cap-bulk flota ${ns ? "on" : ""}" id="rBulk"><span><b>${ns}</b> ${ns === 1 ? "seleccionado" : "seleccionados"}</span>${pap
     ? `${selRegs.some(puedeRestaurar) ? '<button type="button" class="mini ok-btn" data-rk="restaurar">Restaurar</button>' : ""}`
-    : `${esGab() && ns && selRegs.every(r => r.actividad === "LIB" && ["PT", "OB"].includes(r.estado)) ? '<button type="button" class="mini ok-btn" data-rk="aceptar">Aceptar y generar códigos</button>' : ""}${esGab() && ns && selRegs.every(r => r.estado === "EP") ? '<button type="button" class="mini ok-btn" data-rk="entregar">Entregar a Calidad</button>' : ""}<button type="button" class="mini" data-rk="exportar">Exportar a Excel</button>`}<button type="button" class="mini" data-rk="limpiar">Deseleccionar</button>${pap ? (puedeAjustes() ? '<button type="button" class="mini warn-mini aparte" data-rk="siempre">Borrar para siempre</button>' : "") : selRegs.some(r => puedeBorrar(r._res ? { ...r, _res: false } : r)) ? '<button type="button" class="mini warn-mini aparte" data-rk="papelera">Mandar a la papelera</button>' : ""}</div>`; };
+    : `${esGab() && ns && selRegs.every(r => r.actividad === "LIB" && ["PT", "OB"].includes(r.estado)) ? '<button type="button" class="mini ok-btn" data-rk="aceptar">Aceptar y generar códigos</button>' : ""}${esGab() && ns && selRegs.every(r => r.estado === "EP") ? '<button type="button" class="mini ok-btn" data-rk="entregar">Entregar a Calidad</button>' : ""}${esGab() && ns && selRegs.every(r => r.estado === "EC") ? '<button type="button" class="mini ok-btn" data-rk="validar">Validar por CQA</button>' : ""}${esGab() && ns && selRegs.every(r => r.estado === "VC") ? '<button type="button" class="mini" data-rk="corregirCqa">Corregir validación</button><button type="button" class="mini" data-rk="quitarCqa">Quitar validación</button>' : ""}<button type="button" class="mini" data-rk="exportar">Exportar a Excel</button>`}<button type="button" class="mini" data-rk="limpiar">Deseleccionar</button>${pap ? (puedeAjustes() ? '<button type="button" class="mini warn-mini aparte" data-rk="siempre">Borrar para siempre</button>' : "") : selRegs.some(r => puedeBorrar(r._res ? { ...r, _res: false } : r)) ? '<button type="button" class="mini warn-mini aparte" data-rk="papelera">Mandar a la papelera</button>' : ""}</div>`; };
   const filaT = r => `<tr data-id="${esc(r.id)}" class="${sel.has(r.id) ? "sel" : ""}"><td class="ck"><input type="checkbox" data-ck ${sel.has(r.id) ? "checked" : ""} aria-label="Seleccionar ${esc(r.numero || r.descripcion || "")}"></td>
     <td class="tcod"><span class="mono">${r.numero ? esc(r.numero) + masCodigos(r) : '<span class="muted sin-cod">Sin código</span>'}</span>${chipsReg(r)}${marcaCorr(r)}${r._pend ? '<span class="pend-tag">Por subir</span>' : ""}</td>
     <td class="tdesc" title="${esc(r.nombreLiberacion || r.descripcion || "")}"><div class="tl"><b>${esc(nom(L.tipo(r.tipoId)) || r.descripcion || "")}${capaDe(r) ? " · " + esc(capaDe(r)) : ""}</b><span>${esc(r.nombreLiberacion || r.descripcion || "")}</span></div>${r.estado === "OB" && r.notaObservacion ? `<span class="tn">Observación: ${esc(r.notaObservacion)}</span>` : ""}${r.estado === "RE" && r.notaRechazo ? `<span class="tn re">Rechazo: ${esc(r.notaRechazo)}</span>` : ""}</td>
@@ -4065,6 +4078,8 @@ function pintarLista(cual) {
     else if (k === "siempre") borrarSiempre(selRegs).then(n => { if (n) { sel.clear(); pintarLista(cual); } });
     else if (k === "aceptar") aceptarVarios(selRegs.map(r => r.id), sel).then(mal => { if (mal && S.view === cual) pintarLista(cual); });
     else if (k === "entregar") entregar(selRegs.map(r => r.id));
+    else if (k === "validar" || k === "corregirCqa") validarCqa(selRegs.map(r => r.id), k === "corregirCqa");
+    else if (k === "quitarCqa") quitarCqa(selRegs.map(r => r.id));
   });
   ligarBulk();
   if (S._ficha && !$("#sheet").hidden) marcarFilaAbierta(S._ficha.id);
@@ -4097,7 +4112,7 @@ const conMas = (html, r) => poder() ? `<div class="item-w">${html}${btnMas(r)}</
 function tarjeta(r, i) {
   const sub = nom(L.sub(r.subestructuraId)), tipo = nom(L.tipo(r.tipoId));
   return `<button type="button" class="item" data-id="${esc(r.id)}" style="animation-delay:${Math.min(i, 12) * 25}ms">
-    <div class="r1">${r.numero ? `<span class="num">${esc(r.numero)}${masCodigos(r)}</span>` : '<span class="num sin">Sin número</span>'}${chipEstado(r)}${r.actividad !== "LIB" ? `<span class="act">${esc(nom(L.act(r.actividad), r.actividad))}</span>` : ""}${chipSeguim(r)}${r._pend ? '<span class="pend-tag">Por subir</span>' : ""}${(r.solapaCon || []).length && !["EC", "RE"].includes(r.estado) ? '<span class="solapa">Se superpone</span>' : ""}</div>
+    <div class="r1">${r.numero ? `<span class="num">${esc(r.numero)}${masCodigos(r)}</span>` : '<span class="num sin">Sin número</span>'}${chipEstado(r)}${r.actividad !== "LIB" ? `<span class="act">${esc(nom(L.act(r.actividad), r.actividad))}</span>` : ""}${chipSeguim(r)}${r._pend ? '<span class="pend-tag">Por subir</span>' : ""}${(r.solapaCon || []).length && !entregado(r) && r.estado !== "RE" ? '<span class="solapa">Se superpone</span>' : ""}</div>
     <div class="desc">${esc(r.nombreLiberacion || r.descripcion)}</div>
     <div class="meta">${sub ? `<span>${esc(sub)}</span>` : ""}${tipo ? `<span>${esc(tipo)}</span>` : ""}${r.pkInicio != null ? `<span class="pk">${esc(rangoPk(r.pkInicio, r.pkFin))}</span>` : ""}<span>${esc(fmtFecha(r.fechaCampo))}</span>${S.view === "todos" ? `<span>${esc(nom(L.topo(r.topografoId), r.topografoId))}</span>` : ""}${resumenArch(r)}</div>
     ${r.estado === "OB" && r.notaObservacion ? `<div class="nota">Observación: ${esc(r.notaObservacion)}</div>` : ""}${corregido(r) ? `<div class="nota corr">${marcaCorr(r)} Se había pedido: ${esc(r.notaObservacion)}</div>` : ""}${r.estado === "RE" && r.notaRechazo ? `<div class="nota re">Rechazo: ${esc(r.notaRechazo)}</div>` : ""}${r.borrado ? `<div class="nota re">En la papelera · ${esc(r.borradoNombre || r.borradoPor || "")}${r.borradoEn ? " · " + esc(fmtFecha(r.borradoEn)) : ""}</div>` : ""}
@@ -4121,6 +4136,8 @@ function editarRegistro(r) {
   S.editando = r; S.form = null; ir("nueva");
 }
 function puedeEditar(r) {
+  // Un validado por CQA no se edita (tampoco el administrador): antes se quita la validación
+  if (r.estado === "VC") return false;
   // El administrador edita todo; gabinete solo lo que registró él mismo (lo de campo lo acepta, observa, rechaza o le pone capa)
   if (esAdmin()) return true;
   return escribe() && r.creadoPor === S.email && ["PT", "OB", "NA"].includes(r.estado);
@@ -4208,6 +4225,7 @@ function abrirFicha(r) {
       ${filaDato("Registrado por", esc(quienRegistro(r.creadoPor, r)))}
       ${filaDato("Fecha de entrega", esc(fmtFecha(r.fechaLiberacion, false)))}
       ${filaDato("Entrega a Calidad", esc(fmtFecha(r.fechaEntrega, false)))}
+      ${r.estado === "VC" ? filaDato("Validado por CQA", verCqa(r)) : ""}
       ${r.carpeta ? filaDato("Carpeta OneDrive", verCarpeta(r.carpeta)) : ""}
       ${(r.xmlEntrega || []).length ? filaDato("Superficie (XML)", r.xmlEntrega.map(x => `<div><span class="mono">${esc(x.superficie)}</span><span class="muted small"> · ${esc(x.archivo)}</span></div>`).join("") + (puedeAjustes() && r.xmlEntrega.some(x => x.supId) ? '<button type="button" class="linkbtn" id="fVerSup">Ver en el modelo</button>' : "")) : ""}
       ${filaDato("Observaciones", esc(r.observaciones))}
@@ -4222,6 +4240,8 @@ function abrirFicha(r) {
       ${r.borrado ? `${puedeRestaurar(r) ? '<button type="button" class="btn pri block" id="fRestaurar">Restaurar</button>' : ""}${puedeAjustes() ? '<button type="button" class="btn warn" id="fBorrarSiempre">Borrar para siempre</button>' : ""}<button type="button" class="btn sec" id="fCerrar">Cerrar</button>` : `
       ${esGab() && conCodigo(r.actividad) && ["PT", "OB"].includes(r.estado) ? '<button type="button" class="btn pri block" id="fAceptar">' + (r.actividad === "DRN" ? "Aceptar y generar protocolos" : "Aceptar y generar código") + '</button><button type="button" class="btn sec" id="fObservar">Observar</button>' : ""}
       ${esGab() && r.estado === "EP" ? '<button type="button" class="btn pri block" id="fEntregar">Entregar a Calidad</button><button type="button" class="btn sec" id="fObservar">Observar</button>' : ""}
+      ${esGab() && r.estado === "EC" ? '<button type="button" class="btn pri block" id="fValidar">Validar por CQA</button>' : ""}
+      ${esGab() && r.estado === "VC" ? '<button type="button" class="btn sec" id="fCorregirCqa">Corregir validación</button>' : ""}
       ${esGab() && r.estado === "RE" ? '<button type="button" class="btn pri block" id="fReabrir">Devolver a pendientes</button>' : ""}
       ${esGab() && r.estado === "OB" ? '<button type="button" class="btn sec" id="fReabrir">Devolver a pendientes</button>' : ""}
       ${r.estado === "RE" && r.creadoPor === S.email && escribe() && !r.borrado ? '<button type="button" class="btn pri block" id="fDuplicar">Duplicar como nuevo</button>' : ""}
@@ -4229,11 +4249,11 @@ function abrirFicha(r) {
       ${puedeAjustes() && r.actividad === "ASP" ? (r.procesado ? '<button type="button" class="btn sec" id="fDesprocesar">Devolver a por procesar</button>' : '<button type="button" class="btn pri block" id="fProcesar">Marcar procesado</button>') : ""}
       ${puedeEditar(r) && r.estado !== "RE" ? `<button type="button" class="btn ${esGab() && ["PT", "OB", "EP"].includes(r.estado) && r.actividad === "LIB" ? "sec" : "pri block"}" id="fEditar">Editar</button>` : ""}
       ${puedeCapa(r) ? `<button type="button" class="btn sec" id="fCapa">${capaDe(r) ? "Cambiar capa" : "Poner capa"}</button>` : ""}
-      ${esGab() && ["EP", "EC"].includes(r.estado) && !r.borrado ? `<button type="button" class="btn sec" id="fCarpeta">${r.carpeta ? "Cambiar carpeta" : "Poner carpeta OneDrive"}</button>` : ""}
+      ${esGab() && (r.estado === "EP" || entregado(r)) && !r.borrado ? `<button type="button" class="btn sec" id="fCarpeta">${r.carpeta ? "Cambiar carpeta" : "Poner carpeta OneDrive"}</button>` : ""}
       <button type="button" class="btn sec ${puedeEditar(r) ? "" : "block"}" id="fCerrar">Cerrar</button>`}
     </div>
-    ${(() => { const rech = !r.borrado && esGab() && conCodigo(r.actividad) && ["PT", "OB"].includes(r.estado), borr = puedeBorrar(r);
-      return rech || borr ? `<div class="fdel">${rech ? '<button type="button" class="linkdel" id="fRechazar">Rechazar</button>' : ""}${borr ? '<button type="button" class="linkdel" id="fBorrar">Mandar a la papelera</button>' : ""}</div>` : ""; })()}
+    ${(() => { const rech = !r.borrado && esGab() && conCodigo(r.actividad) && ["PT", "OB"].includes(r.estado), borr = puedeBorrar(r), quitar = !r.borrado && esGab() && r.estado === "VC";
+      return rech || borr || quitar ? `<div class="fdel">${rech ? '<button type="button" class="linkdel" id="fRechazar">Rechazar</button>' : ""}${quitar ? '<button type="button" class="linkdel" id="fQuitarCqa">Quitar validación</button>' : ""}${borr ? '<button type="button" class="linkdel" id="fBorrar">Mandar a la papelera</button>' : ""}</div>` : ""; })()}
   </div>`;
   const yaAbierta = !sh.hidden;
   sh.hidden = false; sc.hidden = false; sh.setAttribute("aria-labelledby", "fTit"); S._ficha = r; document.body.classList.add("ficha-on");
@@ -4250,6 +4270,9 @@ function abrirFicha(r) {
   $("#fAceptar")?.addEventListener("click", () => aceptarUno(r));
   $("#fObservar")?.addEventListener("click", () => observar(r));
   $("#fEntregar")?.addEventListener("click", () => entregar([r.id]));
+  $("#fValidar")?.addEventListener("click", () => validarCqa([r.id]));
+  $("#fCorregirCqa")?.addEventListener("click", () => validarCqa([r.id], true));
+  $("#fQuitarCqa")?.addEventListener("click", () => quitarCqa([r.id]));
   $("#fVerSup")?.addEventListener("click", () => irSuperficies(r));
   $("#fCarpeta")?.addEventListener("click", () => ponerCarpeta([r]));
   sh.querySelector("[data-copiar-carpeta]")?.addEventListener("click", () => { const t = r.carpeta; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Carpeta copiada")).catch(() => toast(t)); });
@@ -4370,6 +4393,8 @@ function accionesReg(r) {
   if (esGab() && lib && ["PT", "OB"].includes(r.estado)) it.push({ sep: 1 }, { t: "Aceptar y generar código", fn: () => aceptarUno(r) }, ...(r.estado === "PT" ? [{ t: "Observar", fn: () => observar(r) }] : []), { t: "Rechazar", fn: () => rechazar(r) });
   if (esGab() && r.estado === "EP") it.push({ sep: 1 }, { t: "Entregar a Calidad", fn: () => entregar([r.id]) }, { t: "Observar", fn: () => observar(r) });
   if (esGab() && ["OB", "EP", "RE"].includes(r.estado)) it.push({ t: "Devolver a pendientes", fn: () => reabrir(r) });
+  if (esGab() && r.estado === "EC") it.push({ sep: 1 }, { t: "Validar por CQA", fn: () => validarCqa([r.id]) });
+  if (esGab() && r.estado === "VC") it.push({ sep: 1 }, { t: "Corregir validación CQA", fn: () => validarCqa([r.id], true) }, { t: "Quitar validación", fn: () => quitarCqa([r.id]), peligro: true });
   if ((esGab() || puedeAjustes()) && r.estado === "NA" && r.actividad !== "ASP" && !r.borrado) it.push({ sep: 1 }, r.visto ? { t: "Quitar «Enterado»", fn: () => marcarVisto([r], false) } : { t: "Marcar enterado", fn: () => marcarVisto([r], true) });
   if (puedeAjustes() && r.actividad === "ASP") it.push({ sep: 1 }, r.procesado ? { t: "Devolver a por procesar", fn: () => marcarProcesado([r], false) } : { t: "Marcar procesado", fn: () => marcarProcesado([r], true) });
   if (puedeEditar(r) && r.estado !== "RE") it.push({ t: "Editar", fn: () => { editarRegistro(r); } });
@@ -4806,7 +4831,9 @@ function capaVista(t, subId, tipoId) {
 const capaN = r => { if (!r) return ""; const c = _cn.v === S._cfgV ? _cn.r.get(r) : undefined; if (c !== undefined) return c; const v = capaVista(r.capa, r.subestructuraId, r.tipoId); _cn.r.set(r, v); return v; };
 
 /* ---------- Panel: perfil por capas y planta ---------- */
-const COLOR = { PT: TOK.gPt, EP: TOK.gEp, EC: TOK.gEc, OB: TOK.gOb };
+const COLOR = { PT: TOK.gPt, EP: TOK.gEp, EC: TOK.gEc, VC: TOK.gVc, OB: TOK.gOb };
+// Estados que se dibujan en el Panel y el Modelo 2D (leyendas y filtro de estado), en este orden
+const EST_LEY = ["PT", "EP", "EC", "VC", "OB"];
 let unsubPanel = [];
 function subsConDatos() { const out = []; for (const e of S.listas.estructuras) for (const s of e.subs || []) if (s.activo !== false && e.activo !== false) out.push({ e, s }); return out; }
 function estDeSub(subId) { return S.listas.estructuras.find(e => (e.subs || []).some(s => s.id === subId)); }
@@ -4873,7 +4900,7 @@ function pintarPanel() {
   const planta = P.vista === "planta";
   const movilP = innerWidth < CORTE_CELULAR;
   // Leyenda: completa en computadora; en celular plegada en una línea con solo las muestras de color
-  const leyenda = `<div class="legend"><span><i class="falta-i"></i>Falta liberar</span><span><i class="nolib"></i>No se libera</span>${["PT", "EP", "EC", "OB"].map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]}</span>`).join("")}</div>`;
+  const leyenda = `<div class="legend"><span><i class="falta-i"></i>Falta liberar</span><span><i class="nolib"></i>No se libera</span>${EST_LEY.map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]}</span>`).join("")}</div>`;
   const grupos = opcionesSubs(P.subId);
   const pc = enPC();
   // Frente siempre a la vista; el resto de filtros en acordeón (computadora) o en una hoja que se abre (celular y tableta)
@@ -4890,7 +4917,7 @@ function pintarPanel() {
     <p class="pfil-nota" id="pFilNota" hidden></p>
     <h2 class="chart-t${planta ? "" : " solo-pc"}" id="pTit"></h2>
     ${planta ? `<div class="pl-bar"><label class="plsel"><span>Tipo</span><select id="pTipoPl" aria-label="Tipo a mostrar en planta"></select></label><label class="plsel" id="pCapaW"><span>Capa</span><select id="pCapaPl" aria-label="Capa a mostrar en planta"></select></label><div class="pl-top" id="plTop"></div></div>` : ""}
-    ${movilP ? `<details class="ley-d"${P._leyAbierta ? " open" : ""}><summary>Leyenda<span class="ley-mini" aria-hidden="true"><i class="falta-i"></i><i class="nolib"></i>${["PT", "EP", "EC", "OB"].map(k => `<i style="background:${fondoLey(k)}"></i>`).join("")}</span></summary>${leyenda}</details>` : leyenda}
+    ${movilP ? `<details class="ley-d"${P._leyAbierta ? " open" : ""}><summary>Leyenda<span class="ley-mini" aria-hidden="true"><i class="falta-i"></i><i class="nolib"></i>${EST_LEY.map(k => `<i style="background:${fondoLey(k)}"></i>`).join("")}</span></summary>${leyenda}</details>` : leyenda}
     <div id="pAvisos"></div><div id="pUlt"></div>
     <div id="chart"></div>
     <div class="pinfo" id="pInfo" hidden></div>
@@ -4966,7 +4993,7 @@ function pintarAcc(box, F, enVivo) {
   const nombre = { fil: "Filtros", pk: "Progresiva", cap: "Capas" };
   const cuerpo = {
     fil: () => `<div class="grid2"><div class="f"><label for="pDesde">Desde</label><input id="pDesde" type="date" value="${esc(F.desde)}"></div><div class="f"><label for="pHasta">Hasta</label><input id="pHasta" type="date" value="${esc(F.hasta)}"></div></div>
-      <div class="f"><span class="flabel">Estado</span><div class="chips fchips-st" role="group" aria-label="Estado">${[["", "Todos"], ...["PT", "EP", "EC", "OB"].map(k => [k, ESTADOS[k]])].map(([k, t]) => `<button type="button" class="chip" data-st="${k}" aria-pressed="${(F.st || "") === k}">${esc(t)}</button>`).join("")}</div></div>
+      <div class="f"><span class="flabel">Estado</span><div class="chips fchips-st" role="group" aria-label="Estado">${[["", "Todos"], ...EST_LEY.map(k => [k, ESTADOS[k]])].map(([k, t]) => `<button type="button" class="chip" data-st="${k}" aria-pressed="${(F.st || "") === k}">${esc(t)}</button>`).join("")}</div></div>
       <div class="f"><label for="pTopo">Topógrafo</label><select id="pTopo"><option value="">Todos</option>${S.listas.topografos.map(t => `<option value="${esc(t.id)}" ${F.topo === t.id ? "selected" : ""}>${esc(t.nombre)}</option>`).join("")}</select></div>
       <div class="acc-fila"><button type="button" class="chip" id="pHoy" aria-pressed="${!!F.hoy}">Solo hoy</button><button type="button" class="btn-txt" id="pLimpiar">Limpiar filtros</button></div>`,
     pk: () => `<div class="rango"><input id="pPk1" class="mono" inputmode="decimal" placeholder="desde" value="${esc(F.pkDesde)}" aria-label="PK desde"><span class="muted">a</span><input id="pPk2" class="mono" inputmode="decimal" placeholder="hasta" value="${esc(F.pkHasta)}" aria-label="PK hasta"></div>
@@ -5128,7 +5155,7 @@ function actualizarPanel() {
   base.forEach(r => { if (esHoy(msF(r.fechaCampo))) hoy++; nEst[r.estado] = (nEst[r.estado] || 0) + 1; });
   const cnt = k => nEst[k] || 0;
   const pDe = $("#pStatsDe"); if (pDe) pDe.textContent = (planta ? `Toda la estructura ${nom(est)} (todos sus frentes)` : `Solo el frente ${sub.nombre}`) + (conF ? " · sin filtros" : "");
-  $("#pStats").innerHTML = `<div class="stat" title="Con fecha de campo de hoy (no cuenta cuándo se subieron a la app)"><b>${hoy}</b><span>Liberadas hoy en campo</span></div><div class="stat PT"><b>${cnt("PT") + cnt("OB")}</b><span>Pendientes${cnt("OB") ? ` (${cnt("OB")} ${cnt("OB") === 1 ? "observada" : "observadas"})` : ""}</span></div><div class="stat EP"><b>${cnt("EP")}</b><span>En proceso</span></div><div class="stat EC"><b>${cnt("EC")}</b><span>Entregadas a Calidad</span></div>`;
+  $("#pStats").innerHTML = `<div class="stat" title="Con fecha de campo de hoy (no cuenta cuándo se subieron a la app)"><b>${hoy}</b><span>Liberadas hoy en campo</span></div><div class="stat PT"><b>${cnt("PT") + cnt("OB")}</b><span>Pendientes${cnt("OB") ? ` (${cnt("OB")} ${cnt("OB") === 1 ? "observada" : "observadas"})` : ""}</span></div><div class="stat EP"><b>${cnt("EP")}</b><span>En proceso</span></div><div class="stat EC"><b>${cnt("EC") + cnt("VC")}</b><span>Entregadas a Calidad${cnt("VC") ? ` <span class="vc">(${cnt("VC")} ${cnt("VC") === 1 ? "validada" : "validadas"} por CQA)</span>` : ""}</span></div>`;
   let lst, nVis = 0, nCoinc = 0;
   if (planta) {
     const tipos = S.listas.tipos.filter(t => t.enGrafico);
@@ -6582,7 +6609,7 @@ function dibujarModelo() {
   if (!eje) P.mModo = "real";
   const real = P.mModo === "real";
   const estados = {}; vis.forEach(x => { const r = registroDe(x.codigo); const k = r ? r.estado : "SR"; estados[k] = (estados[k] || 0) + 1; });
-  const leyEst = ["PT", "EP", "EC", "OB"].filter(k => estados[k]).map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]} (${estados[k]})</span>`).join("") + (estados.SR ? `<span><i style="background:${TOK.sinreg}"></i>Sin registro (${estados.SR})</span>` : "");
+  const leyEst = EST_LEY.filter(k => estados[k]).map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]} (${estados[k]})</span>`).join("") + (estados.SR ? `<span><i style="background:${TOK.sinreg}"></i>Sin registro (${estados.SR})</span>` : "");
   const seg = `<div class="seg" role="group" aria-label="Tipo de planta"><button type="button" data-modo="real" aria-pressed="${real}">Planta real</button><button type="button" data-modo="des" aria-pressed="${!real}" ${eje ? "" : 'disabled title="Necesita el XML del eje"'}>Desarrollada</button></div>`;
   let cab;
   if (real) {
@@ -7045,13 +7072,15 @@ async function generarCodigo(r, nombre, capa) {
   } catch (e) { console.error(e); BUS.en = 0; toast("No se pudo generar el código: " + errGuardar(e), "bad"); return null; }
 }
 // De qué estados se puede pasar a cada uno: si otra persona ya movió el registro, no se pisa
-const DESDE = { OB: ["PT", "OB", "EP"], RE: ["PT", "OB"], EC: ["EP"], PT: ["OB", "EP", "RE"] };
+const DESDE = { OB: ["PT", "OB", "EP"], RE: ["PT", "OB"], EC: ["EP"], VC: ["EC"], PT: ["OB", "EP", "RE"] };
 // Cambia el estado de uno o varios (en lotes de 150, también sin señal) y avisa con okTxt(n). Devuelve cuántos se guardaron (0 si falló).
+// «nota» (la del historial) puede ser una función: cada registro lleva la suya
 // ent (solo al entregar): { accion(regs) → botón del aviso o null } — las entregadas quedan en memoria para «Entregado hoy» y, si falla, salen
-async function cambiarEstado(ids, datos, a, nota, okTxt, ent) {
+// desde: de qué estados se parte, si no es el de DESDE (quitar la validación vuelve a «Entregado a Calidad» solo desde «Validado por CQA»)
+async function cambiarEstado(ids, datos, a, nota, okTxt, ent, desde = DESDE[a]) {
   const c = await completos(ids); if (c.faltan.length) { toast(motivoFalta(c), "bad"); return 0; }
   const todos = c.regs;
-  const regs = todos.filter(r => !DESDE[a] || DESDE[a].includes(r.estado)), salt = todos.length - regs.length;
+  const regs = todos.filter(r => !desde || desde.includes(r.estado)), salt = todos.length - regs.length;
   if (!regs.length) { toast(salt ? (salt === 1 ? "Ese registro ya cambió de estado; no se tocó." : "Esos registros ya cambiaron de estado; no se tocaron.") : "No se encontró el registro.", "bad"); return 0; }
   // La fila sale de la Bandeja mientras se escribe (derecha si avanza; izquierda si vuelve a campo o se rechaza)
   const sal = MOV.salir(regs.map(r => r.id), ["OB", "RE"].includes(a) ? -1 : 1);
@@ -7060,7 +7089,7 @@ async function cambiarEstado(ids, datos, a, nota, okTxt, ent) {
     const dat = typeof datos === "function" ? datos(r) : datos;
     b.update(doc(db, "liberaciones", r.id), { ...dat, estado: a, ...sello() });
     resumenEn(b, r.id, { ...r, ...dat, estado: a });
-    hist(b, r, "estado", nota, { de: r.estado, a });
+    hist(b, r, "estado", typeof nota === "function" ? nota(r) : nota, { de: r.estado, a });
   });
   const nuevas = ent ? regs.map(r => ({ ...r, ...(typeof datos === "function" ? datos(r) : datos), estado: a })) : [];
   if (ent) entAnota(nuevas);
@@ -7161,7 +7190,8 @@ async function aceptarVarios(ids, sel = S.bandeja.sel) {
   });
 }
 // Gabinete pone o corrige solo la capa de una liberación (sin editar nada más)
-const puedeCapa = r => esGab() && !esAdmin() && r.actividad === "LIB" && !r.borrado && !["RE", "X"].includes(r.estado) && !puedeEditar(r);
+// (un validado por CQA tampoco: la capa cambia su superficie y su avance; antes se quita la validación)
+const puedeCapa = r => esGab() && !esAdmin() && r.actividad === "LIB" && !r.borrado && !["RE", "X", "VC"].includes(r.estado) && !puedeEditar(r);
 function ponerCapa(r) {
   if (!navigator.onLine) { toast("Se necesita señal para cambiar la capa.", "bad"); return; }
   const d = dialogo(capaDe(r) ? "Cambiar capa" : "Poner capa", `<p class="muted small" style="margin:0">${esc(r.numero || "Sin número")} · ${esc(nom(L.tipo(r.tipoId)))} · <span class="mono">${esc(rangoPk(r.pkInicio, r.pkFin))}</span> · ${esc(nom(L.sub(r.subestructuraId)))}</p>${campoCapa([r], capaDe(r), false)}`,
@@ -7389,11 +7419,89 @@ function rechazar(r) {
   dialogo(n === 1 ? "Rechazar liberación" : `Rechazar ${n}`, `<p class="muted small" style="margin:0 0 10px">${n === 1 ? "Queda" : "Quedan"} como «Rechazado» y no ${n === 1 ? "cuenta" : "cuentan"} en el avance ni en el gráfico. ${n === 1 ? esc(nom(L.topo(regs[0].topografoId), "El topógrafo")) + " verá" : "Cada topógrafo verá"} el motivo. Si fue un error, gabinete la devuelve a pendientes.</p><div class="f"><label for="dRech">Motivo del rechazo</label><textarea id="dRech" name="nota" style="min-height:80px" required></textarea></div>`,
     o => { if (!o.nota) { toast("Escribe el motivo del rechazo.", "bad"); return false; } return cambiarEstado(ids, { notaRechazo: o.nota, notaObservacion: "" }, "RE", o.nota, k => k === 1 ? "Liberación rechazada" : `${k} rechazadas`).then(k => { if (!k) return false; trasGrupo(ids); }); }, n === 1 ? "Rechazar" : `Rechazar ${n}`, { peligro: true });
 }
+/* ---------- Validado por CQA: gabinete marca lo entregado a Calidad con el enlace al documento que validó CQA ----------
+   Uno o en grupo (el mismo enlace vale para todos: un acta suele cubrir varios). Se corrige sin cambiar de estado y
+   «Quitar validación» lo devuelve a «Entregado a Calidad» borrando los seis campos. Lo que escribe es lo que piden las reglas. */
+const CAMPOS_CQA = ["cqaLink", "cqaFecha", "cqaNota", "cqaPor", "cqaNombre", "cqaEn"], LIM_CQA_LINK = 1000, LIM_CQA_NOTA = 500;
+// Igual que las reglas: empieza por http:// o https:// (en minúsculas), sin espacios y hasta 1.000 caracteres
+const linkCqaOk = l => typeof l === "string" && l.length <= LIM_CQA_LINK && /^https?:\/\/\S+$/.test(l);
+// Los espacios de los bordes se recortan y un «HTTPS://» pegado de otro lado pasa a minúsculas
+const normLinkCqa = l => String(l || "").trim().replace(/^https?:\/\//i, m => m.toLowerCase());
+function errLinkCqa(l) {
+  if (!l) return "Falta el enlace al documento validado.";
+  if (!/^https?:\/\//.test(l)) return "Eso no es un enlace: tiene que empezar por https:// (cópialo de la barra del navegador o de «Compartir»).";
+  if (/\s/.test(l)) return "El enlace no puede tener espacios en medio.";
+  if (l.length > LIM_CQA_LINK) return `El enlace es demasiado largo (máximo ${LIM_CQA_LINK.toLocaleString("es-PE")} caracteres).`;
+  return linkCqaOk(l) ? "" : "Al enlace le falta la dirección después de «https://».";
+}
+// Ficha: el enlace solo va en un <a> si pasa la misma revisión (otro valor guardado se muestra como texto)
+const verCqa = r => `${linkCqaOk(r.cqaLink) ? `<a href="${esc(r.cqaLink)}" target="_blank" rel="noopener noreferrer" id="fCqaLink">Abrir documento validado</a><div class="muted cqa-url">${esc(r.cqaLink.replace(/^https?:\/\//, ""))}</div>` : `<span class="cqa-url">${esc(r.cqaLink || "Sin enlace")}</span>`}<div class="muted small">${esc([fmtFecha(r.cqaFecha, false), r.cqaNombre || r.cqaPor || ""].filter(Boolean).join(" · "))}</div>${r.cqaNota ? `<div>${esc(r.cqaNota)}</div>` : ""}`;
+// Validar (de «Entregado a Calidad» a «Validado por CQA») o, con corregir, cambiar el enlace, la fecha o la nota de lo ya validado
+let validandoCqa = false;
+async function validarCqa(ids0, corregir = false) {
+  if (validandoCqa) return; validandoCqa = true;
+  let c; try { c = await completos(ids0); } finally { validandoCqa = false; }
+  if (c.faltan.length) { toast(motivoFalta(c), "bad"); return; }
+  const regs = c.regs.filter(r => r.estado === (corregir ? "VC" : "EC") && !r.borrado), ids = regs.map(r => r.id), n = regs.length;
+  if (!n) { toast(corregir ? "Eso ya no está validado por CQA." : "Solo se valida lo que está «Entregado a Calidad».", "bad"); return; }
+  if (c.regs.length > n) toast(`${c.regs.length - n} ${c.regs.length - n === 1 ? "registro ya no está" : "registros ya no están"} ${corregir ? "validado" : "en «Entregado a Calidad»"}: no se ${c.regs.length - n === 1 ? "toca" : "tocan"}.`, "pend");
+  // Al corregir se parte de lo que tienen (si en el grupo es igual en todos)
+  const uno = regs[0], igual = k => regs.every(r => (r[k] ?? "") === (uno[k] ?? ""));
+  const link0 = corregir && igual("cqaLink") ? uno.cqaLink || "" : "", nota0 = corregir && igual("cqaNota") ? uno.cqaNota || "" : "";
+  const dia0 = corregir && diaDe(uno.cqaFecha) && regs.every(r => diaDe(r.cqaFecha) === diaDe(uno.cqaFecha)) ? diaDe(uno.cqaFecha) : hoyISO();
+  const cods = regs.map(r => codigosDe(r).join(", ") || "Sin código"), MAXL = 12;
+  const d = dialogo(corregir ? (n === 1 ? "Corregir validación CQA" : `Corregir validación de ${n}`) : n === 1 ? "Validar por CQA" : `Validar ${n} por CQA`,
+    `<p class="dlg-p muted small" style="margin:0 0 8px">${corregir ? (n === 1 ? "Sigue «Validado por CQA»; cambian el enlace, la fecha o la nota." : `Siguen «Validado por CQA»; lo que guardes reemplaza el enlace, la fecha y la nota de las ${n}.`) : `${n === 1 ? "Pasa" : `Pasan las ${n}`} de «Entregado a Calidad» a «Validado por CQA». Se puede deshacer con «Quitar validación».`}</p>
+    <ul class="cqa-l" aria-label="${corregir ? "Lo que se corrige" : "Lo que se valida"}">${cods.slice(0, MAXL).map(t => `<li>${esc(t)}</li>`).join("")}${n > MAXL ? `<li>y ${n - MAXL} más</li>` : ""}</ul>
+    <div class="f"><label for="dCqaLink">Enlace al documento validado</label><input id="dCqaLink" name="link" type="url" inputmode="url" value="${esc(link0)}" placeholder="https://…" autocomplete="off" spellcheck="false" aria-describedby="dCqaErr">
+      <div class="hint">${n > 1 ? `El mismo enlace vale para las ${n} (un acta suele cubrir varias). ` : ""}Pega el enlace del PDF validado (OneDrive, SharePoint…).</div><div class="cqa-err" id="dCqaErr" role="alert"></div></div>
+    <div class="grid"><div class="f"><label for="dCqaFe">Fecha de validación</label><input id="dCqaFe" name="fecha" type="date" value="${dia0}" max="${hoyISO()}" aria-describedby="dCqaFeErr"><div class="cqa-err" id="dCqaFeErr" role="alert"></div></div></div>
+    <div class="f"><label for="dCqaNota">Nota <span class="opt">(opcional)</span></label><textarea id="dCqaNota" name="nota" maxlength="${LIM_CQA_NOTA}" style="min-height:60px">${esc(nota0)}</textarea></div>`,
+    o => {
+      const link = normLinkCqa(o.link), eL = errLinkCqa(link), eF = !isoAFecha(o.fecha) ? "Elige la fecha de validación." : o.fecha > hoyISO() ? "La fecha de validación no puede ser futura." : "";
+      // El aviso queda junto al campo (y el campo marcado), no solo en un aviso que se va
+      [["#dCqaLink", "#dCqaErr", eL], ["#dCqaFe", "#dCqaFeErr", eF]].forEach(([s, sE, e]) => { d.querySelector(sE).textContent = e; if (e) d.querySelector(s).setAttribute("aria-invalid", "true"); else d.querySelector(s).removeAttribute("aria-invalid"); });
+      if (eL || eF) { d.querySelector(eL ? "#dCqaLink" : "#dCqaFe").focus(); return false; }
+      const nota = (o.nota || "").slice(0, LIM_CQA_NOTA);
+      const datos = { cqaLink: link, cqaFecha: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), cqaNota: nota, cqaPor: S.email, cqaNombre: S.perfil?.nombre || S.user?.displayName || S.email, cqaEn: serverTimestamp() };
+      const txtH = [`Fecha: ${dd(isoAFecha(o.fecha))}`, "Enlace: " + link, nota ? "Nota: " + nota : ""].filter(Boolean).join(" · ");
+      if (!corregir) return cambiarEstado(ids, datos, "VC", txtH, k => k === 1 ? "Validada por CQA" : `${k} validadas por CQA`).then(k => {
+        if (!k) return false; d.hecho(k === 1 ? "Validada por CQA" : `${k} validadas por CQA`); S.selReg?.clear(); cerrarFichaDe(ids); if (S.view === "todos") pintarLista("todos"); });
+      // Corregir: sigue validado (no cambia el estado ni su fila del resumen)
+      const p = lotes(regs, (b, r) => { b.update(doc(db, "liberaciones", r.id), { ...datos, ...sello() }); hist(b, r, "editado", "Validación CQA corregida · " + txtH); });
+      return escribir(p, n === 1 ? "Validación corregida" : `Validación corregida en ${n}`, "No se guardó la validación: ").then(ok => {
+        if (!ok) return false; d.hecho("Validación corregida");
+        const local = { ...datos, cqaEn: new Date() }; regs.forEach(r => Object.assign(r, local));
+        if (S._ficha && ids.includes(S._ficha.id)) abrirFicha({ ...S._ficha, ...local });
+        if (S.view === "todos") pintarLista("todos"); });
+    }, corregir ? "Guardar" : n === 1 ? "Validar" : `Validar ${n}`, { cargando: "Guardando…" });
+  d.querySelector("#dCqaLink").addEventListener("input", () => { d.querySelector("#dCqaErr").textContent = ""; d.querySelector("#dCqaLink").removeAttribute("aria-invalid"); });
+}
+// Quitar la validación (uno o varios): vuelven a «Entregado a Calidad», se borran los seis campos y el historial guarda el enlace que tenían
+async function quitarCqa(ids0) {
+  const c = await completos(ids0); if (c.faltan.length) { toast(motivoFalta(c), "bad"); return; }
+  const regs = c.regs.filter(r => r.estado === "VC" && !r.borrado), ids = regs.map(r => r.id), n = regs.length;
+  if (!n) { toast("Eso ya no está validado por CQA.", "bad"); return; }
+  const que = n === 1 ? `<b>${esc(codigosDe(regs[0])[0] || "El registro")}</b> vuelve` : `<b>${n} registros</b> vuelven`;
+  if (!await confirmar(n === 1 ? "Quitar validación" : `Quitar validación a ${n}`, `${que} a «Entregado a Calidad» y se borran el enlace, la fecha y la nota de la validación. Queda en el historial.`, "Quitar validación", true)) return;
+  const k = await cambiarEstado(ids, Object.fromEntries(CAMPOS_CQA.map(f => [f, deleteField()])), "EC", r => "Validación CQA quitada" + (r.cqaLink ? " · tenía el enlace " + r.cqaLink : ""), x => x === 1 ? "Validación quitada" : `Validación quitada a ${x}`, null, ["VC"]);
+  if (!k) return;
+  S.selReg?.clear();
+  if (S._ficha && ids.includes(S._ficha.id)) { const x = { ...S._ficha, estado: "EC" }; CAMPOS_CQA.forEach(f => delete x[f]); abrirFicha(x); }
+  if (S.view === "todos") pintarLista("todos");
+}
+// Bandeja → «Por validar CQA»: Registros con lo entregado a Calidad de todo el historial (ahí se filtra por frente, tipo y fechas y se valida en grupo)
+function irPorValidar() {
+  const fl = S.filtro.todos; CAMPOS_RF.forEach(k => { fl[k] = ""; });
+  Object.assign(fl, { q: "", pap: false, lote: "", ord: "", st: "EC", hist: true }); S._loteId = ""; S.loteRegs = null; S.selReg?.clear();
+  ir("todos");
+}
 
 /* ---------- Papelera: lo borrado sale de listas y panel, pero se puede restaurar ---------- */
 // Jefe y administrador: cualquiera. Gabinete y quien lo registró: solo si aún no tiene código.
 // (Quien lo registró: igual que en las reglas de Firebase, solo pendiente, observado o levantamiento; un rechazado no)
-const puedeBorrar = r => !!r && !r.borrado && !r._res && (puedeAjustes() || (!r.numero && (esGab() || (escribe() && r.creadoPor === S.email && ["PT", "OB", "NA"].includes(r.estado)))));
+// Un validado por CQA no va a la papelera: antes se quita la validación
+const puedeBorrar = r => !!r && !r.borrado && !r._res && r.estado !== "VC" && (puedeAjustes() || (!r.numero && (esGab() || (escribe() && r.creadoPor === S.email && ["PT", "OB", "NA"].includes(r.estado)))));
 const puedeRestaurar = r => !!r && r.borrado && (puedeAjustes() || (esGab() && !r.numero));
 /* ---------- Registros completos (versión 40) ----------
    Las filas del historial (resumen, _res) solo traen tipo, capa, PK, estado, fecha, código, actividad, topógrafo y frente.
@@ -7879,7 +7987,7 @@ function pintarBandeja() {
   <p class="lead">Lo que llega de campo. Al aceptar se genera el código único para el protocolo; luego se entrega a Calidad.</p>
   ${tabsBandeja(t)}
   ${colFil ? `<div class="rgrid"><aside class="card fcol" id="bFil" aria-label="Filtros">${colFiltros(F, C, KB, false)}</aside><div class="rmain">` : ""}
-  <div class="tools"><input class="search" id="bq" type="search" placeholder="Buscar N°, PK, tipo, frente, topógrafo…" value="${esc(B.q)}" aria-label="Buscar"><span id="bEntW" style="display:contents">${entBoton()}</span>
+  <div class="tools"><input class="search" id="bq" type="search" placeholder="Buscar N°, PK, tipo, frente, topógrafo…" value="${esc(B.q)}" aria-label="Buscar"><span id="bEntW" style="display:contents">${entBoton()}</span>${t === "EP" ? '<button type="button" class="mini" id="bPorValidar" title="Abre Registros con lo entregado a Calidad de todo el historial, para validarlo por CQA">Por validar CQA</button>' : ""}
     ${colFil ? "" : `<select id="bFr" aria-label="Frente" class="bsel">${opcionesFrente(lstF(F.sub).length === 1 ? F.sub : "", lstF(F.sub).length > 1 ? `${lstF(F.sub).length} frentes` : "Todos los frentes")}</select>
     <select id="bTopo" aria-label="Topógrafo" class="bsel"><option value="">${lstF(F.topo).length > 1 ? `${lstF(F.topo).length} topógrafos` : "Todos los topógrafos"}</option>${S.listas.topografos.filter(x => x.activo !== false).map(x => `<option value="${esc(x.id)}" ${F.topo === x.id ? "selected" : ""}>${esc(x.id)} · ${esc(x.nombre)}</option>`).join("")}</select>`}
     ${puedeCol ? `<button type="button" class="mini" id="bFacT" aria-pressed="${colFil}">${colFil ? "Ocultar filtros" : `Filtros${nFil ? ` (${nFil})` : ""}`}</button>` : ""}${nFil || B.q ? '<button type="button" class="btn-txt" id="bLimpiar">Limpiar</button>' : ""}</div>
@@ -7903,6 +8011,7 @@ function pintarBandeja() {
   $(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-bt]"); if (b) { const otra = b.dataset.bt !== B.tab; MOV.cortar(); B.tab = b.dataset.bt; B.sel.clear(); B.ver = PAG_LISTA; B.cur = ""; guardarBandeja(); pintarBandeja(); if (otra) MOV.entrar($("#blist"), 4); } });
   buscadorDiferido($("#bq"), v => { B.q = v; }, pintarBandeja, () => S.view === "bandeja");
   $("#bEntW")?.addEventListener("click", e => { if (e.target.closest("#bEnt")) abrirEntregadoHoy(); });
+  $("#bPorValidar")?.addEventListener("click", irPorValidar);
   entPrecargar();
   $("#bFr")?.addEventListener("change", e => { F.sub = e.target.value; guardarBandeja(); pintarBandeja(); });
   $("#bFacT")?.addEventListener("click", () => { ls.set("lib.facOff", !ls.get("lib.facOff", false)); pintarBandeja(); });
@@ -7979,8 +8088,8 @@ function pintarBandejaSeg(k) {
 /* ---------- Exportar a CSV (Ajustes → Exportar y los botones de Registros y Bandeja) ---------- */
 // Filas del CSV de registros (mismas columnas que el Excel de protocolos)
 function csvRegistros(regs) {
-  const cab = ["ITEM", "N° Registro", "Key_Topografo", "Descripcion", "Km Inicio", "Km Fin", "Fecha Campo", "Fecha Liberacion", "Fecha de entrega", "N° Entrega", "Estructura", "Sub-Estructura", "Elemento", "Tipo de Liberacion", "Capa", "Cota", "Generado", "Key_Status", "Estado", "Superficie (m2)", "Observaciones", "Actividad", "Registrado por", "Nombre de liberacion", "Equipo", "Protocolos", "Carpeta OneDrive"];
-  return [cab, ...regs.map((r, i) => [i + 1, r.numero, claveTopo(r.topografoId), r.descripcion, r.pkInicio ?? "", r.pkFin ?? "", fISO(r.fechaCampo), fISO(r.fechaLiberacion), fISO(r.fechaEntrega), r.numeroCargo, nom(L.est(r.estructuraId)), nom(L.sub(r.subestructuraId)), nom(L.ele(r.elementoId)), nom(L.tipo(r.tipoId)), r.capa, r.cota, r.generadoPor, r.estado, ESTADOS[r.estado] || r.estado, r.area ?? "", r.observaciones, nom(L.act(r.actividad), r.actividad), r.creadoPor, r.nombreLiberacion, nom(L.equipo(r.equipo), r.equipo || ""), (r.protocolos || []).map(x => (x.numero ? x.numero + " " : "") + x.nombre).join(" | "), r.carpeta || ""])];
+  const cab = ["ITEM", "N° Registro", "Key_Topografo", "Descripcion", "Km Inicio", "Km Fin", "Fecha Campo", "Fecha Liberacion", "Fecha de entrega", "N° Entrega", "Estructura", "Sub-Estructura", "Elemento", "Tipo de Liberacion", "Capa", "Cota", "Generado", "Key_Status", "Estado", "Superficie (m2)", "Observaciones", "Actividad", "Registrado por", "Nombre de liberacion", "Equipo", "Protocolos", "Carpeta OneDrive", "Validacion CQA", "Enlace CQA"];
+  return [cab, ...regs.map((r, i) => [i + 1, r.numero, claveTopo(r.topografoId), r.descripcion, r.pkInicio ?? "", r.pkFin ?? "", fISO(r.fechaCampo), fISO(r.fechaLiberacion), fISO(r.fechaEntrega), r.numeroCargo, nom(L.est(r.estructuraId)), nom(L.sub(r.subestructuraId)), nom(L.ele(r.elementoId)), nom(L.tipo(r.tipoId)), r.capa, r.cota, r.generadoPor, r.estado, ESTADOS[r.estado] || r.estado, r.area ?? "", r.observaciones, nom(L.act(r.actividad), r.actividad), r.creadoPor, r.nombreLiberacion, nom(L.equipo(r.equipo), r.equipo || ""), (r.protocolos || []).map(x => (x.numero ? x.numero + " " : "") + x.nombre).join(" | "), r.carpeta || "", r.estado === "VC" ? fISO(r.cqaFecha) : "", r.estado === "VC" ? r.cqaLink || "" : ""])];
 }
 /* ---------- Excel con la marca de la app (versión 38) ----------
    Archivo .xlsx de verdad, sin librerías: zip sin comprimir + estilos. Título, qué se exportó, quién y desde dónde,
@@ -8044,7 +8153,7 @@ function xlLibro(hojas, est) {
 }
 function bajarBlob(nombre, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 // Colores de la app (marca): verde azulado de la cabecera, estados como en las listas
-const XL_C = { marca: "0B7D72", oscuro: "06665D", suave: "DCEFEB", tinta: "111C19", gris: "5B6966", linea: "D9E1DE", cebra: "F4F7F6", EC: ["DFF3E6", "1E7A44"], EP: ["FCEFD9", "8A5300"], PT: ["E8ECEB", "3F4B48"], OB: ["FBE3E1", "B3261E"], RE: ["F3DCDC", "7A1F1F"], NA: ["EEF0EF", "5B6966"] };
+const XL_C = { marca: "0B7D72", oscuro: "06665D", suave: "DCEFEB", tinta: "111C19", gris: "5B6966", linea: "D9E1DE", cebra: "F4F7F6", EC: ["DFF3E6", "1E7A44"], VC: ["E4E8F7", "2C3E9E"], EP: ["FCEFD9", "8A5300"], PT: ["E8ECEB", "3F4B48"], OB: ["FBE3E1", "B3261E"], RE: ["F3DCDC", "7A1F1F"], NA: ["EEF0EF", "5B6966"] };
 // Cabecera de marca en las 4 primeras filas: título, de qué es, quién y desde dónde, y el resumen
 function xlCabecera(est, nCols, titulo, de, resumen) {
   const quien = S.perfil?.nombre || S.user?.displayName || S.email || "", f = new Date();
@@ -8055,6 +8164,8 @@ function xlCabecera(est, nCols, titulo, de, resumen) {
     unir: [1, 2, 3, 4].map(r => `A${r}:${xlCol(nCols - 1)}${r}`), altos: [30, 20, 16, 20, 8] };
 }
 const codigosXl = r => [...new Set([r.numero, ...(r.protocolos || []).map(x => x.numero)].filter(Boolean))];
+// Estados en el resumen del Excel, del más avanzado al menos
+const EST_XL = ["VC", "EC", "EP", "PT", "OB", "RE", "NA"];
 // Liberaciones a Excel: «de» dice qué es y desde dónde salió (Registros con sus filtros, una capa del Panel, la Bandeja…)
 function excelRegistros(regs, que, de) {
   const est = xlEstilos(), C = XL_C;
@@ -8069,6 +8180,7 @@ function excelRegistros(regs, que, de) {
     ["Descripción", 56, r => r.nombreLiberacion || r.descripcion || "", "wrap"], ["Detalle", 12, r => r.detalle || ""], ["Protocolos", 30, r => (r.protocolos || []).map(x => x.nombre).filter(Boolean).join(" · "), "wrap"],
     ["Topógrafo", 22, topo], ["Equipo", 13, r => nom(L.equipo(r.equipo), r.equipo || "")], ["Actividad", 16, r => nom(L.act(r.actividad), r.actividad)],
     ["Elemento", 18, r => nom(L.ele(r.elementoId)) || ""], ["Fecha de entrega", 14, r => fechaDe(r.fechaLiberacion), "fecha"], ["Entrega a Calidad", 14, r => fechaDe(r.fechaEntrega), "fecha"],
+    ["Validación CQA", 14, r => r.estado === "VC" ? fechaDe(r.cqaFecha) : null, "fecha"], ["Documento CQA", 40, r => r.estado === "VC" ? r.cqaLink || "" : "", "wrap"], ["Nota CQA", 24, r => r.estado === "VC" ? r.cqaNota || "" : "", "wrap"],
     ["N° de entrega", 12, r => r.numeroCargo || ""], ["Generado por", 18, r => r.generadoPor || ""], ["Registrado por", 22, r => quienRegistro(r.creadoPor)],
     ["Superficie (m²)", 11, r => r.area ?? null, "dec"], ["Observaciones", 30, r => [r.observaciones, r.estado === "OB" && r.notaObservacion ? "Gabinete pidió: " + r.notaObservacion : "", r.estado === "RE" && r.notaRechazo ? "Rechazo: " + r.notaRechazo : ""].filter(Boolean).join(" · "), "wrap"],
     ["Carpeta OneDrive", 40, r => r.carpeta || "", "wrap"]
@@ -8080,7 +8192,7 @@ function excelRegistros(regs, que, de) {
   const pks = regs.filter(r => r.pkInicio != null).flatMap(r => [r.pkInicio, r.pkFin ?? r.pkInicio]);
   // Solo las liberaciones se llaman «liberaciones»; aspas, levantamientos y dron mezclados son «registros»
   const soloLib = regs.every(r => r.actividad === "LIB"), unidad = soloLib ? ["liberación", "liberaciones"] : ["registro", "registros"];
-  const resumen = `${regs.length.toLocaleString("es-PE")} ${regs.length === 1 ? unidad[0] : unidad[1]}${["EC", "EP", "PT", "OB", "RE", "NA"].filter(k => cuenta[k]).map(k => ` · ${ESTADOS[k]}: ${cuenta[k]}`).join("")}${metros ? ` · ${Math.round(metros).toLocaleString("es-PE")} m de eje` : ""}${pks.length ? ` · PK ${fmtPk(Math.min(...pks))} a ${fmtPk(Math.max(...pks))}` : ""}`;
+  const resumen = `${regs.length.toLocaleString("es-PE")} ${regs.length === 1 ? unidad[0] : unidad[1]}${EST_XL.filter(k => cuenta[k]).map(k => ` · ${ESTADOS[k]}: ${cuenta[k]}`).join("")}${metros ? ` · ${Math.round(metros).toLocaleString("es-PE")} m de eje` : ""}${pks.length ? ` · PK ${fmtPk(Math.min(...pks))} a ${fmtPk(Math.max(...pks))}` : ""}`;
   const cab = xlCabecera(est, n, soloLib ? "Reporte de liberaciones" : "Reporte de registros", de, resumen);
   const sH = est({ b: 1, c: "FFFFFF", bg: C.oscuro, bd: C.oscuro, wrap: 1, h: "center" });
   const base = (z, extra = {}) => est({ bd: C.linea, ...(z ? { bg: C.cebra } : {}), ...extra });
@@ -8091,7 +8203,7 @@ function excelRegistros(regs, que, de) {
   // Resumen: por estado y por frente · tipo · capa
   const g = new Map(); regs.forEach(r => { const k = [nom(L.sub(r.subestructuraId)) || "", nom(L.tipo(r.tipoId)) || nom(L.act(r.actividad), r.actividad), capaN(r)].join("|"); const x = g.get(k) || g.set(k, { n: 0, m: 0, a: Infinity, b: -Infinity, u: null }).get(k); x.n++; x.m += largo(r) || 0; if (r.pkInicio != null) { x.a = Math.min(x.a, r.pkInicio); x.b = Math.max(x.b, r.pkFin ?? r.pkInicio); } const f = toDate(r.fechaCampo); if (f && (!x.u || f > x.u)) x.u = f; });
   const cab2 = xlCabecera(est, 7, "Resumen", de, resumen), sT = est({ b: 1, sz: 11, c: C.oscuro }), sTot = est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave }), sTotN = est({ b: 1, bd: C.linea, bt: "medium", btc: C.marca, bg: C.suave, nf: "#,##0.00" });
-  const porEst = ["EC", "EP", "PT", "OB", "RE", "NA"].filter(k => cuenta[k]).map((k, i) => [{ v: ESTADOS[k], s: est({ b: 1, bg: C[k][0], c: C[k][1], bd: C.linea }) }, { v: cuenta[k], s: base(i % 2) }, { v: Math.round(regs.filter(r => r.estado === k).reduce((t, r) => t + (largo(r) || 0), 0) * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }]);
+  const porEst = EST_XL.filter(k => cuenta[k]).map((k, i) => [{ v: ESTADOS[k], s: est({ b: 1, bg: C[k][0], c: C[k][1], bd: C.linea }) }, { v: cuenta[k], s: base(i % 2) }, { v: Math.round(regs.filter(r => r.estado === k).reduce((t, r) => t + (largo(r) || 0), 0) * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }]);
   const porG = [...g.entries()].sort((a, b) => natural(a[0], b[0])).map(([k, x], i) => { const [fr, t, c] = k.split("|"); return [{ v: fr, s: base(i % 2) }, { v: t, s: base(i % 2) }, { v: c, s: base(i % 2) }, { v: x.n, s: base(i % 2, { h: "center" }) }, { v: Math.round(x.m * 100) / 100, s: base(i % 2, { nf: "#,##0.00" }) }, { v: isFinite(x.a) ? `${fmtPk(x.a)} a ${fmtPk(x.b)}` : "", s: base(i % 2, { mono: 1 }) }, { v: x.u, s: base(i % 2, { nf: "dd/mm/yyyy", h: "center" }) }]; });
   const filas2 = [...cab2.filas, [{ v: "Por estado", s: sT }], ["Estado", soloLib ? "Liberaciones" : "Registros", "Largo (m)"].map(t => ({ v: t, s: sH })), ...porEst, [{ v: "Total", s: sTot }, { v: regs.length, s: sTot }, { v: Math.round(metros * 100) / 100, s: sTotN }], null,
     [{ v: "Por frente, tipo y capa", s: sT }], ["Frente", soloLib ? "Tipo de liberación" : "Tipo o actividad", "Capa", soloLib ? "Liberaciones" : "Registros", "Largo (m)", "Tramo", soloLib ? "Última liberación" : "Último registro"].map(t => ({ v: t, s: sH })), ...porG];
@@ -8177,7 +8289,7 @@ function ajExportar() {
           const fc = fISO(r.fechaCampo); if (fc && r.estado === "RE") { get(fc, r).rech++; return; }
           if (fc) { const o = get(fc, r); o.reg++; if (r.pkInicio != null) o.m += Math.max(0, (r.pkFin ?? r.pkInicio) - r.pkInicio); if (["PT", "OB"].includes(r.estado)) o.pend++; }
           const fl = fISO(r.fechaLiberacion); if (fl && r.numero) get(fl, r).gen++;
-          const fe = fISO(r.fechaEntrega); if (fe && r.estado === "EC") get(fe, r).ent++;
+          const fe = fISO(r.fechaEntrega); if (fe && entregado(r)) get(fe, r).ent++;
         });
         const filas = [...g.values()].sort((a, b) => b.f.localeCompare(a.f) || natural(nom(L.sub(a.r.subestructuraId)), nom(L.sub(b.r.subestructuraId))) || natural(nom(L.tipo(a.r.tipoId)), nom(L.tipo(b.r.tipoId))) || natural(capaN(a.r), capaN(b.r)));
         lineas = [["Fecha", "Estructura", "Sub-Estructura", "Tipo de Liberacion", "Capa", "Registradas en campo", "Metros registrados", "Codigos generados", "Entregadas a Calidad", "Pendientes de ese dia", "Rechazadas"], ...filas.map(o => [o.f, nom(L.est(o.r.estructuraId)), nom(L.sub(o.r.subestructuraId)), nom(L.tipo(o.r.tipoId)), capaN(o.r), o.reg, Math.round(o.m * 10) / 10, o.gen, o.ent, o.pend, o.rech])];
@@ -8318,10 +8430,10 @@ function ajArchivos() {
       const fot = todos.filter(a => a.tipo === "foto" && !a.purgado), csv = todos.filter(a => a.tipo === "csv"), purg = todos.filter(a => a.purgado);
       const tot = [...fot, ...csv].reduce((t, a) => t + (a.tam || 0), 0);
       const limite = new Date(X.hasta + "T23:59:59").getTime();
-      const cand = fot.filter(a => a.r.estado === "EC" && toDate(a.r.fechaEntrega) && toDate(a.r.fechaEntrega).getTime() <= limite);
+      const cand = fot.filter(a => entregado(a.r) && toDate(a.r.fechaEntrega) && toDate(a.r.fechaEntrega).getTime() <= limite);
       // Si no hay nada que depurar, se explica por qué: de qué estado son las fotos y desde qué fecha habría
-      const ec = fot.filter(a => a.r.estado === "EC" && !a.r.borrado), ecSinFecha = ec.filter(a => !toDate(a.r.fechaEntrega)), ecDespues = ec.filter(a => toDate(a.r.fechaEntrega) && toDate(a.r.fechaEntrega).getTime() > limite);
-      const porEst = {}; fot.filter(a => a.r.estado !== "EC").forEach(a => { porEst[a.r.estado] = (porEst[a.r.estado] || 0) + 1; });
+      const ec = fot.filter(a => entregado(a.r) && !a.r.borrado), ecSinFecha = ec.filter(a => !toDate(a.r.fechaEntrega)), ecDespues = ec.filter(a => toDate(a.r.fechaEntrega) && toDate(a.r.fechaEntrega).getTime() > limite);
+      const porEst = {}; fot.filter(a => !entregado(a.r)).forEach(a => { porEst[a.r.estado] = (porEst[a.r.estado] || 0) + 1; });
       const primera = ecDespues.map(a => toDate(a.r.fechaEntrega)).sort((x, y) => x - y)[0];
       const porque = cand.length ? "" : !fot.length ? "Todavía no hay fotos guardadas." : [
         Object.keys(porEst).length ? `${fot.length - ec.length} de las ${fot.length} fotos son de registros que aún no se entregan a Calidad (${Object.entries(porEst).map(([k, n]) => `${n} ${(ESTADOS[k] || k).toLowerCase()}`).join(", ")}); esas no se pueden depurar.` : "",
@@ -8927,7 +9039,7 @@ function filasARegistros(filas) {
     if (porNum.has(n)) avisos.repetidos.push(fmtNumero(n));
     // Dentro del mismo día quedan en el orden de sus códigos
     porNum.set(n, { id: "xl-" + String(n).padStart(5, "0"), numero: fmtNumero(n), _fila: hi + 2 + i, descripcion: desc, pkInicio: pk("pki"), pkFin: pk("pkf"),
-      fechaCampo: fC == null ? null : fC + n % 100000, fechaLiberacion: fL, fechaEntrega: fE, estado: ESTADOS[kst] ? kst : fE ? "EC" : "EP",
+      fechaCampo: fC == null ? null : fC + n % 100000, fechaLiberacion: fL, fechaEntrega: fE, estado: ESTADOS[kst] && kst !== "VC" ? kst : fE ? "EC" : "EP", // «Validado por CQA» no se importa: lleva el enlace, se marca en la app
       cota: txt(f, "cota") || cotaDeTexto(desc), area: typeof ar === "number" ? ar : parseFloat(String(ar ?? "").replace(",", ".")) || null, observaciones: txt(f, "obs"),
       topografoId: txt(f, "topo").toUpperCase(), generadoPor: txt(f, "gen"), numeroCargo: txt(f, "cargo"),
       _est: txt(f, "est"), _sub: txt(f, "sub"), _ele: txt(f, "ele"), _tipo: txt(f, "tipo"), _act: txt(f, "act"), _capa: capa });

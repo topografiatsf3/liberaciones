@@ -314,6 +314,36 @@ async function caso(nombre, fn) { try { await fn(); ok++; console.log('OK   ', n
   await caso('flujo: jefe busca las cuentas de una clave de topógrafo (cambiar clave)', () => assertSucceeds(getDocs(query(collection(jefe, 'usuarios'), where('topografoId', '==', 'BV')))));
   await caso('flujo: el dueño lee su perfil y la lista', async () => { const own = env.authenticatedContext('own', { email: 'brandonkluivertvillegasfranco@gmail.com', email_verified: true }).firestore(); await assertSucceeds(getDoc(doc(own, 'usuarios', 'brandonkluivertvillegasfranco@gmail.com'))); await assertSucceeds(getDocs(collection(own, 'usuarios'))); });
 
+  console.log('— Validado por CQA (estado VC, después de «Entregado a Calidad»)');
+  // Como la app: registro + su fila del resumen + historial en un lote; el enlace al documento validado es obligatorio
+  const cqa = (extra = {}) => ({ cqaLink: 'https://cqa.example.com/doc/123', cqaFecha: Timestamp.now(), cqaNota: '', cqaPor: U.gab, cqaNombre: 'Gab', cqaEn: serverTimestamp(), ...extra });
+  const sinCqa = { cqaLink: deleteField(), cqaFecha: deleteField(), cqaNota: deleteField(), cqaPor: deleteField(), cqaNombre: deleteField(), cqaEn: deleteField() };
+  for (const id of ['V1', 'V2', 'V3', 'V4', 'V5', 'V6']) await sinReglas('liberaciones', id, { ...bF, estado: 'EC', numero: 'SKT-TOP-0' + (1200 + +id[1]), fechaEntrega: Timestamp.now(), xmlEntrega: [X('SKT-TOP-0' + (1200 + +id[1]))] });
+  await sinReglas('liberaciones', 'VX', { ...bF, origen: 'excel', estado: 'EC', numero: 'SKT-TOP-00020' });   // importado: entregado sin XML
+  await sinReglas('liberaciones', 'VP', { ...bF, estado: 'EP', numero: 'SKT-TOP-01210' });
+  await sinReglas('liberaciones', 'VT', { ...bF, estado: 'PT', numero: '' });
+  await caso('flujo: gabinete valida UNA por CQA con su enlace (registro + resumen + historial)', () => assertSucceeds(paso(gab, 'gab', 'V1', cqa(), 'VC', 'EC')));
+  await caso('flujo: gabinete valida EN GRUPO (3 en un lote, el mismo enlace)', () => assertSucceeds(paso(gab, 'gab', ['V2', 'V3', 'V4'], cqa({ cqaNota: 'acta 12' }), 'VC', 'EC')));
+  await caso('flujo: gabinete valida un entregado importado del Excel (sin XML)', () => assertSucceeds(paso(gab, 'gab', 'VX', cqa(), 'VC', 'EC')));
+  await caso('flujo: gabinete corrige el enlace de un validado (sigue validado)', () => assertSucceeds(updateDoc(lib('V1'), { cqaLink: 'https://cqa.example.com/doc/124', editadoEn: serverTimestamp(), editadoPor: U.gab })));
+  await caso('flujo: gabinete quita la validación (vuelve a «Entregado a Calidad»)', () => assertSucceeds(paso(gab, 'gab', 'V2', sinCqa, 'EC', 'VC')));
+  await caso('flujo: quitar la validación de un importado sin XML también pasa', () => assertSucceeds(paso(gab, 'gab', 'VX', sinCqa, 'EC', 'VC')));
+  await caso('gabinete NO valida sin enlace', () => assertFails(paso(gab, 'gab', 'V5', cqa({ cqaLink: '' }), 'VC', 'EC')));
+  await caso('gabinete NO valida con un enlace que no es http(s)', () => assertFails(paso(gab, 'gab', 'V5', cqa({ cqaLink: 'javascript:alert(1)' }), 'VC', 'EC')));
+  await caso('gabinete NO valida con un enlace con espacios', () => assertFails(paso(gab, 'gab', 'V5', cqa({ cqaLink: 'https://x y' }), 'VC', 'EC')));
+  await caso('gabinete NO valida con un enlace de más de 1.000 caracteres', () => assertFails(paso(gab, 'gab', 'V5', cqa({ cqaLink: 'https://x/' + 'a'.repeat(1000) }), 'VC', 'EC')));
+  await caso('gabinete NO valida lo que está «En proceso» (hay que entregarlo antes)', () => assertFails(paso(gab, 'gab', 'VP', cqa(), 'VC', 'EP')));
+  await caso('gabinete NO valida un pendiente', () => assertFails(paso(gab, 'gab', 'VT', cqa(), 'VC', 'PT')));
+  await caso('gabinete NO deja un validado sin enlace', () => assertFails(updateDoc(lib('V1'), { cqaLink: '' })));
+  await caso('gabinete NO pasa un validado a pendiente, observado ni en proceso (primero se quita la validación)', async () => { for (const a of ['PT', 'OB', 'EP', 'RE']) await assertFails(updateDoc(lib('V1'), { estado: a })); });
+  await caso('topógrafo NO valida por CQA', () => assertFails(paso(topo, 'topo', 'V6', cqa({ cqaPor: U.topo }), 'VC', 'EC')));
+  await caso('topógrafo NO toca un validado', () => assertFails(updateDoc(doc(topo, 'liberaciones', 'V1'), { descripcion: 'otra' })));
+  await caso('administrador valida y quita la validación', async () => { await assertSucceeds(paso(adm, 'adm', 'V6', cqa({ cqaPor: U.adm }), 'VC', 'EC')); await assertSucceeds(paso(adm, 'adm', 'V6', sinCqa, 'EC', 'VC')); });
+  // Límite de expresiones: un grupo grande en un solo lote (registro + resumen + historial por cada uno)
+  await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); let b = writeBatch(d); for (let i = 0; i < 150; i++) b.set(doc(d, 'liberaciones', 'VG' + i), { ...bF, estado: 'EC', numero: 'SKT-TOP-0' + (3000 + i), fechaEntrega: Timestamp.now(), xmlEntrega: [X('SKT-TOP-0' + (3000 + i))] }); await b.commit(); });
+  await caso('flujo: gabinete valida 150 en un lote (450 escrituras)', () => assertSucceeds(paso(gab, 'gab', Array.from({ length: 150 }, (_, i) => 'VG' + i), cqa(), 'VC', 'EC')));
+  await caso('flujo: gabinete quita la validación a 150 en un lote', () => assertSucceeds(paso(gab, 'gab', Array.from({ length: 150 }, (_, i) => 'VG' + i), sinCqa, 'EC', 'VC')));
+
   await env.cleanup();
   console.log(`\n${ok} OK · ${mal} FAIL`); process.exit(mal ? 1 : 0);
 })().catch(e => { console.log('FAIL  excepción', e); process.exit(1); });
