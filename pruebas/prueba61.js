@@ -1,7 +1,8 @@
 // Versión 1.45.4: «Entregado hoy». Lo que esta persona (gabinete) entregó a Calidad hoy, para copiar o mandar por correo.
 // (1) Al entregar se guardan entregadoPor, entregadoNombre y entregadoEn (hora del servidor)
 // (2) Entrega en grupo: al cerrarse el diálogo se abre solo el resumen; de una en una no, y el aviso trae «Ver lo entregado hoy (N)»
-// (3) Botón «Entregado hoy (N)» en la Bandeja (con N = 0 no se ve; lo de otra persona o de ayer no cuenta)
+// (3) Botón «Entregado hoy (N)» en la Bandeja: siempre a la vista (también con 0); N es lo entregado hoy por todos (lo de ayer no cuenta)
+// (3b) En el resumen, «Mis entregas» o «De todos» (1.47.0): el correo del día lo manda una sola persona; la elección se recuerda
 // (4) Texto exacto: agrupado por frente, por código, dron con todos sus códigos, sin capa se omite
 // (5) Copiar, WhatsApp, «Enviar por correo» (mailto corto con asunto y cuerpo; largo: copia, solo asunto y aviso)
 // (6) Lo entregado en esta sesión sale aunque no haya señal; lo que otra sesión entregó se suma al abrir
@@ -83,8 +84,9 @@ const verBandeja = async (p, tab) => { await p.evaluate(() => document.querySele
   const { ctx, p } = await abrir(b, GAB);
   await verBandeja(p, 'EP');
   await esperar(p, () => !!document.getElementById('bEnt'));
-  // (3) El botón cuenta solo lo de esta persona y de hoy (el dron de hoy; no el de otra persona ni el de ayer)
-  ok(await textoBoton(p) === 'Entregado hoy (1)', `Bandeja: «${await textoBoton(p)}» (cuenta lo de hoy de esta persona: 1; no la de otra persona ni la de ayer)`);
+  // (3) El botón cuenta lo entregado hoy por todos (el dron de esta persona y la de otra); lo de ayer no
+  ok(await textoBoton(p) === 'Entregado hoy (2)', `Bandeja: «${await textoBoton(p)}» (lo de hoy de todos: 2; la de ayer no cuenta)`);
+  ok(await p.$eval('#bEnt', b => !!b.querySelector('svg') && !b.classList.contains('wsp-btn') && b.getBoundingClientRect().height >= 36), 'el botón lleva su icono de correo y ya no se confunde con el de WhatsApp');
   await p.screenshot({ path: path.join(OUT, 'escritorio-bandeja.png') });
   // (2) Una sola: no se abre sola y el aviso trae el botón
   await p.click('#blist tr[data-rid="e1"] [data-a="entregar"]'); await p.waitForSelector('.dlg.on #dXml', { state: 'attached' });
@@ -95,7 +97,7 @@ const verBandeja = async (p, tab) => { await p.evaluate(() => document.querySele
   ok(/^1 entregada a Calidad/.test(av), `aviso de la entrega: «${av}»`);
   const btnAviso = p.locator('#toast .toast-btn');
   ok(await btnAviso.count() === 1 && (await btnAviso.textContent()) === 'Ver lo entregado hoy (2)', `el aviso lleva el botón «${await btnAviso.textContent().catch(() => '')}»`);
-  ok(await textoBoton(p) === 'Entregado hoy (2)', 'el botón de la Bandeja sube a (2)');
+  ok(await textoBoton(p) === 'Entregado hoy (3)', 'el botón de la Bandeja sube a (3)');
   // (1) Los tres campos guardados
   let st = await store(p), e1 = st['liberaciones/e1'];
   ok(e1.entregadoPor === 'gabinete@gmail.com' && e1.entregadoNombre === 'Gabinete Prueba' && e1.entregadoEn && Math.abs(e1.entregadoEn.__ts - Date.now()) < 60000, `campos guardados: ${e1.entregadoPor} · ${e1.entregadoNombre} · hora ${e1.entregadoEn && new Date(e1.entregadoEn.__ts).toISOString()}`);
@@ -120,6 +122,18 @@ const verBandeja = async (p, tab) => { await p.evaluate(() => document.querySele
   if (texto !== FRENTES) console.log('---- obtenido:\n' + texto + '\n---- esperado:\n' + FRENTES);
   ok(!texto.includes('02600') && !texto.includes('02601') && !texto.includes('02749'), 'no salen lo de otra persona, lo de ayer ni lo que sigue en proceso');
   console.log('---- texto generado:\n' + texto + '\n----');
+  // (3b) «Mis entregas» o «De todos»
+  const seg = () => p.$$eval('.dlg.on [data-ent]', bs => bs.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? ' *' : '')).join(' | '));
+  ok(await seg() === 'Mis entregas (5) * | De todos (6)', `el resumen abre en «Mis entregas» y cuenta las dos listas (${await seg()})`);
+  await p.click('.dlg.on [data-ent="todas"]'); await p.waitForTimeout(200);
+  const tTodos = await cuadro(p);
+  ok(tTodos.startsWith(`Entregado a Calidad — ${FECHA}\n6 liberaciones · Gabinete Prueba (5), Otra Gabinete (1)\n`) && tTodos.includes('SKT-TOP-02600') && !tTodos.includes('02601'), 'con «De todos» sale lo de todo el equipo, con cuántas entregó cada persona (y no lo de ayer)');
+  if (!tTodos.includes('Otra Gabinete (1)')) console.log('---- de todos:\n' + tTodos + '\n----');
+  ok(await seg() === 'Mis entregas (5) | De todos (6) *' && await p.evaluate(() => localStorage.getItem('lib.entTodos')) === 'true', 'la elección queda marcada y se recuerda');
+  await p.evaluate(() => { window.__mails = []; }); await p.click('.dlg.on [type=submit]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => window.__mails.length === 1 && decodeURIComponent(window.__mails[0]).includes('6 liberaciones') && decodeURIComponent(window.__mails[0]).includes('SKT-TOP-02600')), 'el correo lleva lo de todos (asunto con 6 y la entrega de la otra persona)');
+  await p.evaluate(() => { window.__mails = []; }); await p.click('.dlg.on [data-ent="mias"]'); await p.waitForTimeout(200);
+  ok(await cuadro(p) === FRENTES && await p.evaluate(() => localStorage.getItem('lib.entTodos')) === 'false', 'de vuelta en «Mis entregas» el texto es el de antes');
   await p.screenshot({ path: path.join(OUT, 'escritorio-dialogo.png') });
   // (5) Copiar
   await p.click('#dEntCopiar'); await p.waitForTimeout(300);
@@ -184,7 +198,17 @@ const verBandeja = async (p, tab) => { await p.evaluate(() => document.querySele
     const db = DB(); delete db['liberaciones/dr1'];
     const { ctx: c2, p: q } = await abrir(b, GAB, { db });
     await verBandeja(q, 'EP'); await q.waitForTimeout(600);
-    ok(await q.locator('#bEnt').count() === 0, 'con 0 entregadas hoy el botón no se muestra');
+    // Sin entregas propias: el botón está igual (cuenta la de la otra persona) y el resumen abre con lo de todos
+    ok(await q.evaluate(() => document.getElementById('bEnt')?.textContent.trim()) === 'Entregado hoy (1)', 'sin entregas propias el botón sigue a la vista (1: la de otra persona)');
+    await q.click('#bEnt'); await q.waitForSelector('#dEnt'); await q.waitForTimeout(400);
+    ok(await q.$$eval('.dlg.on [data-ent]', bs => bs.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? ' *' : '')).join(' | ')) === 'Mis entregas (0) | De todos (1) *' && (await q.inputValue('#dEnt')).includes('SKT-TOP-02600'), 'quien no entregó nada hoy lo abre directamente con lo de todos');
+    await q.click('.dlg.on [data-x]:not(.dlg-x)'); await q.waitForTimeout(300);
+    const db0 = DB(); delete db0['liberaciones/dr1']; delete db0['liberaciones/otra1'];
+    const { ctx: c4, p: z } = await abrir(b, GAB, { db: db0 }); await verBandeja(z, 'EP'); await z.waitForTimeout(600);
+    ok(await z.evaluate(() => document.getElementById('bEnt')?.textContent.trim()) === 'Entregado hoy (0)', 'con 0 entregas de nadie el botón se ve igual, con (0)');
+    await z.click('#bEnt'); await z.waitForSelector('#dEnt'); await z.waitForTimeout(300);
+    ok((await z.inputValue('#dEnt')).includes('Nadie ha entregado hoy.'), 'y el resumen dice que nadie ha entregado hoy');
+    await c4.close();
     await c2.close();
     const { ctx: c3, p: j } = await abrir(b, JEFE);
     await j.evaluate(() => document.querySelector('#nav [data-v="bandeja"]').click()); await j.waitForTimeout(700);

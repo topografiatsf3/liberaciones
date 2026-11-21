@@ -5,7 +5,7 @@
 //  · El conmutador se recuerda; «Observado» se conserva como rayado (planta) y línea cortada (sección)
 //  · Celular: el conmutador y el selector de color caben y miden 44 px o más
 // Uso: PUERTO=8772 node pruebas/prueba64.js
-//      ANTES=<index.html anterior> (por defecto el de la versión base, b7f54cd) para comparar el dibujo con «Estado»
+//      ANTES=<index.html anterior> (por defecto el de la versión base, ad6916f, ya con el estado «Validado por CQA») para comparar el dibujo con «Estado»
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { URL, quieto, hasta } = require('./ayuda');
 const D = f => path.join(__dirname, 'datos', f);
@@ -13,7 +13,9 @@ const ADMIN = { uid: 'a1', email: 'brandonkluivertvillegasfranco@gmail.com', dis
 const FS = 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const errores = [];
 const ok = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1; } else console.log('ok  -', m); return !!c; };
-const ANTES = process.env.ANTES ? fs.readFileSync(process.env.ANTES, 'utf8') : execFileSync('git', ['show', 'b7f54cd:index.html'], { cwd: path.join(__dirname, '..'), maxBuffer: 64e6 }).toString('utf8');
+const ANTES = process.env.ANTES ? fs.readFileSync(process.env.ANTES, 'utf8') : execFileSync('git', ['show', 'ad6916f:index.html'], { cwd: path.join(__dirname, '..'), maxBuffer: 64e6 }).toString('utf8')
+  // la muestra del «Eje» en la leyenda salía sin color (comillas simples): se arregló en la misma versión, así que la base se compara ya arreglada
+  .replace(`'<span><i style="background:\${TOK.ink};height:2px"></i>Eje</span>'`, '`<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>`');
 const PALETA = ['#2f6fb5', '#d9731a', '#2e8b57', '#8e5bb5', '#c2415d', '#1a9aa8', '#a8892b', '#7a4f2c', '#5a6fd0', '#6aa12a', '#d1479f', '#5a6b73', '#b5382a'];
 // Lo mismo que hace la app: FNV-1a del id del tipo, módulo el largo de la paleta; si ese color ya lo tiene otro tipo, el siguiente libre (por orden de id)
 const hashTipo = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % PALETA.length; };

@@ -21,6 +21,19 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.47.0: «Validado por CQA», exportar con filtros y Dashboard, y colores por tipo
+
+Cambio mediano, con **reglas de Firebase nuevas** (publicadas el 21/11/2026 antes que la app).
+
+- **Estado «Validado por CQA»** (código `VC`), después de «Entregado a Calidad». Lo marca gabinete (o el administrador) desde la ficha, el menú «⋯» o, en grupo, desde la selección de Registros; en la Bandeja, «En proceso» trae el botón «Por validar CQA», que abre Registros con todo lo entregado. Pide el **enlace** al documento validado (obligatorio, `http(s)`), la **fecha** (no futura) y una **nota** opcional. Se puede **corregir** y **quitar** (vuelve a «Entregado a Calidad»); todo queda en el historial. Un validado cuenta como liberado y entregado en el avance, «Qué falta», la planta y el Modelo 2D, y tiene **color propio** (índigo) en chips, leyendas, filtro de Registros y Excel. Mientras está validado no se edita, no se observa ni se devuelve, no cambia de capa y no va a la papelera: primero se quita la validación.
+- **Reglas**: `EC → VC` solo con `cqaLink` válido, `VC → EC`, y un validado nunca queda sin enlace. Batería del emulador: 181 casos.
+- **Exportar a Excel con columnas y filtros**: una sola lista de columnas con 11 fijas (N°, Código, Estado, Fecha de liberación, Estructura, Frente, Tipo de liberación, Capa, PK inicio, PK fin, Descripción) y el resto con casilla; la elección se recuerda por persona. **Ajustes → Exportar** filtra por fechas, estructura, frente, tipo, actividad y estados, con contador, y conserva los dos CSV. **Registros → Exportar** abre un diálogo que dice qué sale y deja elegir columnas; la selección, la Bandeja y las capas del Panel siguen siendo de un clic.
+- **Dashboard en el Excel**: el libro abre en la hoja «Dashboard» (general, por estado con % y barra, por mes y por semana, frente × estado y por tipo) hecha con fórmulas que siguen los filtros y las ediciones de la hoja de datos; además una **tabla dinámica** (frente × estado) y dos **gráficos nativos**. Comprobado en Excel real con `pruebas/excel-com.ps1` (abre sin reparación, fórmulas, tabla dinámica y gráficos).
+- **Colores por tipo de liberación en el Modelo 2D**: conmutador «Color por: Tipo | Estado» (por defecto Tipo) para la planta, la sección, la leyenda y la lista; «Observado» se sigue viendo (rayado y línea cortada). Cada tipo elige su color en **Ajustes → Tipos** («↺» vuelve al de la paleta); sin elegir, sale de una paleta fija de 13 colores que no se repiten mientras haya libres. Con «Estado» el dibujo es idéntico al de antes.
+- **«Entregado hoy» más a la mano**: el botón de la Bandeja se ve siempre (también con 0), con icono de correo, y cuenta lo entregado hoy por todos. En el resumen se elige **«Mis entregas»** o **«De todos»** (con cuántas entregó cada persona), porque el correo del día lo manda una sola persona; la elección se recuerda y quien no entregó nada lo abre ya con lo de todos.
+- Arreglo: la muestra del «Eje» en la leyenda de la planta real salía sin color.
+- Pruebas: `prueba62` (CQA), `prueba63` (exportación y Dashboard), `prueba64` (colores). Las pruebas 24, 26, 29, 30 y 44 se adaptaron al estado nuevo y al diálogo de exportar.
+
 ## Versión 1.46.0: «Entregado hoy» para gabinete
 
 Cambio mediano. No cambia las reglas de Firebase por esta función (las reglas publicadas ya admiten los tres campos nuevos).

@@ -123,7 +123,7 @@ const CEL = { viewport: { width: 380, height: 800 }, deviceScaleFactor: 2, isMob
   await p.click('[data-vista="lista"]'); await p.waitForTimeout(600);
   ok(await p.$('svg.tira rect[fill="url(#obs)"]') && await p.$('svg.tira pattern#obs'), 'T10: en la lista «Qué falta» también (con su propio patrón)');
   // La planta necesita el eje del frente (no hay en esta prueba): se revisa que pinte con el mismo relleno
-  ok(/class="tramo"[^`]*stroke="\$\{relleno\(r\.estado\)\}"/.test(HTML) && /fill="\$\{rellenoSup\(/.test(HTML), 'T10: la planta y el modelo 2D usan el mismo relleno rayado');
+  ok(/class="tramo"[^`]*stroke="\$\{relleno\(r\.estado\)\}"/.test(HTML) && /fill="\$\{rellenoMod\(/.test(HTML) && /return rellenoSup\(x\)/.test(HTML), 'T10: la planta y el modelo 2D usan el mismo relleno rayado');
   // T11
   const caps = (HTML.match(/999px/g) || []).length;
   ok(caps === 8 && !/\.(chip|cchip|fpill|vis-t)\{[^}]*999px/.test(HTML), `T11: la cápsula queda solo para estados, globos y contadores (${caps} casos)`);

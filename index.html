@@ -623,6 +623,8 @@ h1,h2,h3{text-wrap:balance}
 @media (max-width:720px){.tools .bsel{flex:1 1 calc(50% - 4px);max-width:none;font-size:14.5px}}
 .search:hover{border-color:var(--line-strong)}
 .wsp-btn{min-height:44px;color:var(--ec);border-color:color-mix(in srgb,var(--ec) 40%,var(--line))}.wsp-btn svg{flex:none}
+.ent-btn{min-height:44px;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.ent-btn svg{flex:none}
+.ent-seg button{min-height:40px}
 .sup-btn{min-height:44px;gap:6px}.sup-btn svg{flex:none;color:var(--accent)}
 .wsp-per{margin:0 0 10px;position:sticky;top:0;z-index:2;background:var(--surface);padding:2px 0 6px}.wsp-txt{min-height:220px;font-size:14px;line-height:1.45;white-space:pre-wrap}
 .search:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -2110,7 +2112,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.46.0";
+const VERSION_APP = "1.47.0";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -3648,13 +3650,14 @@ function abrirResumenWsp(filtrados, hayFiltro) {
   d.querySelector("#dWspCopiar").addEventListener("click", () => copiarDe(ta, "Resumen copiado"));
   llenar();
 }
-/* ---------- «Entregado hoy»: lo que esta persona (gabinete) entregó a Calidad hoy, para copiar o mandar por correo ----------
+/* ---------- «Entregado hoy»: lo que esta persona —o todo el equipo— entregó a Calidad hoy, para copiar o mandar por correo ----------
    Lo entregado en esta sesión queda en memoria (sale aunque no haya señal). El resto se lee de Firebase al abrir el resumen y una vez al
    abrir la Bandeja: rango solo sobre entregadoEn (sin índice compuesto) y la persona se filtra aquí; sin escucha permanente. */
 const ENT = { dia: "", email: "", mem: new Map(), srv: null, leyendo: false, intento: 0 };
 const entVigente = () => { const k = hoyISO(); if (ENT.dia !== k || ENT.email !== S.email) Object.assign(ENT, { dia: k, email: S.email, mem: new Map(), srv: null, leyendo: false, intento: 0 }); };
-const esEntHoy = r => ["EC", "VC"].includes(r.estado) && !r.borrado && r.entregadoPor === S.email && diaDe(r.entregadoEn) === hoyISO();
-function entLista() { entVigente(); const m = new Map(); (ENT.srv || []).filter(esEntHoy).forEach(r => m.set(r.id, r)); ENT.mem.forEach((r, id) => m.set(id, r)); return [...m.values()]; }
+const esEntDia = r => entregado(r) && !r.borrado && diaDe(r.entregadoEn) === hoyISO(), esEntHoy = r => esEntDia(r) && r.entregadoPor === S.email;
+// todos: lo de cualquier persona (el correo del día lo suele mandar uno solo); si no, solo lo de quien tiene la sesión
+function entLista(todos) { entVigente(); const m = new Map(); (ENT.srv || []).filter(todos ? esEntDia : esEntHoy).forEach(r => m.set(r.id, r)); ENT.mem.forEach((r, id) => m.set(id, r)); return [...m.values()]; }
 // Recién entregadas por esta persona (regs ya con lo que se escribe): quedan en memoria; si la escritura falla, salen
 function entAnota(regs) { entVigente(); regs.forEach(r => ENT.mem.set(r.id, { ...r, entregadoEn: new Date() })); }
 function entQuita(regs) { regs.forEach(r => ENT.mem.delete(r.id)); }
@@ -3664,16 +3667,20 @@ async function entLeer() {
   const filas = sn.docs.map(fila); if (ENT.dia !== hoyISO()) return;
   filas.forEach(r => ENT.mem.delete(r.id)); ENT.srv = filas; // lo que el servidor ya tiene manda sobre la copia de memoria
 }
-const entBoton = () => { const n = esGab() ? entLista().length : 0; return n ? `<button type="button" class="mini wsp-btn" id="bEnt">Entregado hoy (${n})</button>` : ""; };
+const ICON_CORREO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+// Siempre a la vista en la Bandeja de gabinete (también con 0, para que se encuentre); el número es lo entregado hoy por todos
+const entBoton = () => { if (!esGab()) return ""; const n = entLista(true).length; return `<button type="button" class="mini ent-btn" id="bEnt" title="Lo entregado a Calidad hoy, tuyo o de todos: para mandarlo por correo, por WhatsApp o copiarlo">${ICON_CORREO}Entregado hoy${ENT.srv || n ? ` (${n})` : ""}</button>`; };
 // Al abrir la Bandeja: una lectura por día y sesión (no antes de 60 s si falló) para saber cuántas lleva hoy
 function entPrecargar() {
   entVigente(); if (!esGab() || ENT.srv || ENT.leyendo || !navigator.onLine || Date.now() - ENT.intento < 60000) return;
   ENT.leyendo = true; ENT.intento = Date.now();
   entLeer().catch(e => console.warn("entregado hoy", e)).finally(() => { ENT.leyendo = false; const w = $("#bEntW"); if (w && S.view === "bandeja") w.innerHTML = entBoton(); });
 }
-function textoEntregado(regs, dia = hoyISO()) {
+function textoEntregado(regs, dia = hoyISO(), todos = false) {
   const [y, m, d] = dia.split("-"), n = regs.length, quien = S.perfil?.nombre || S.user?.displayName || S.email || "";
-  const cab = `Entregado a Calidad — ${d}/${m}/${y}\n` + (n ? `${quien ? quien + " · " : ""}${n} ${n === 1 ? "liberación" : "liberaciones"}` : "Sin entregas hoy.");
+  // De todos: en vez del nombre de quien lo manda, quién entregó cuántas
+  const porQuien = () => { const q = new Map(); regs.forEach(r => { const k = r.entregadoNombre || quienRegistro(r.entregadoPor) || "Sin nombre"; q.set(k, (q.get(k) || 0) + 1); }); return [...q].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).map(([k, c]) => `${k} (${c})`).join(", "); };
+  const cab = `Entregado a Calidad — ${d}/${m}/${y}\n` + (n ? (todos ? `${n} ${n === 1 ? "liberación" : "liberaciones"} · ${porQuien()}` : `${quien ? quien + " · " : ""}${n} ${n === 1 ? "liberación" : "liberaciones"}`) : todos ? "Nadie ha entregado hoy." : "Sin entregas hoy.");
   if (!n) return cab;
   const clave = r => codigosDe(r)[0] || "", cmp = (a, b) => clave(a).localeCompare(clave(b), "es", { numeric: true }) || a.id.localeCompare(b.id);
   const linea = r => `• ${[codigosDe(r).join(", "), nom(L.tipo(r.tipoId)) || (r.actividad !== "LIB" ? nom(L.act(r.actividad), r.actividad) : "") || "Liberación", capaN(r), r.pkInicio != null ? rangoPk(r.pkInicio, r.pkFin) : ""].filter(Boolean).join(" · ")}`;
@@ -3682,8 +3689,10 @@ function textoEntregado(regs, dia = hoyISO()) {
 }
 function abrirEntregadoHoy() {
   const hoy = hoyISO(); let tocado = false, d;
-  const asunto = () => { const n = entLista().length; return `Entregado a Calidad — ${hoy.split("-").reverse().join("/")} — ${n} ${n === 1 ? "liberación" : "liberaciones"}`; };
-  d = dialogo("Entregado a Calidad hoy", `<p class="muted small" id="dEntCab" style="margin:0 0 10px"></p>
+  // «Mis entregas» o «De todos»: se recuerda la última elección; quien no entregó nada hoy lo abre con lo de todos
+  let todos = ls.get("lib.entTodos", false) === true || !entLista().length;
+  const asunto = () => { const n = entLista(todos).length; return `Entregado a Calidad — ${hoy.split("-").reverse().join("/")} — ${n} ${n === 1 ? "liberación" : "liberaciones"}`; };
+  d = dialogo("Entregado a Calidad hoy", `<div class="seg ent-seg" role="group" aria-label="De quién son las entregas"><button type="button" data-ent="mias"></button><button type="button" data-ent="todas"></button></div><p class="muted small" id="dEntCab" style="margin:8px 0 10px"></p>
     <div class="f"><label for="dEnt">Texto <span class="opt">(puedes corregirlo antes de mandarlo)</span></label><textarea id="dEnt" name="texto" class="wsp-txt" spellcheck="false"></textarea></div>
     <div class="actions" style="margin:10px 0 0"><button type="button" class="btn sec" id="dEntCopiar">Copiar</button><button type="button" class="btn sec" id="dEntWsp">WhatsApp</button></div>`,
     o => {
@@ -3695,8 +3704,11 @@ function abrirEntregadoHoy() {
       return false;
     }, "Enviar por correo", { ancho: "medio", sinFoco: true, cancelar: "Cerrar" });
   const ta = d.querySelector("#dEnt");
-  const llenar = () => { const rs = entLista(); ta.value = textoEntregado(rs, hoy); d.querySelector("#dEntCab").textContent = `${diaCorto(hoy)}/${hoy.slice(0, 4)} · ${rs.length} ${rs.length === 1 ? "liberación" : "liberaciones"}`; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.5) + "px"; };
+  const llenar = () => { const rs = entLista(todos), nM = entLista().length, nT = entLista(true).length;
+    d.querySelectorAll("[data-ent]").forEach(b => { const t = b.dataset.ent === "todas"; b.setAttribute("aria-pressed", String(t === todos)); b.textContent = t ? `De todos (${nT})` : `Mis entregas (${nM})`; });
+    ta.value = textoEntregado(rs, hoy, todos); d.querySelector("#dEntCab").textContent = `${diaCorto(hoy)}/${hoy.slice(0, 4)} · ${rs.length} ${rs.length === 1 ? "liberación" : "liberaciones"}${todos && !navigator.onLine ? " · sin señal: solo lo entregado desde este equipo" : ""}`; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.5) + "px"; };
   ta.addEventListener("input", () => { tocado = true; });
+  d.querySelector(".ent-seg").addEventListener("click", e => { const b = e.target.closest("[data-ent]"); if (!b) return; todos = b.dataset.ent === "todas"; ls.set("lib.entTodos", todos); tocado = false; llenar(); });
   d.querySelector("#dEntCopiar").addEventListener("click", () => copiarDe(ta, "Resumen copiado"));
   d.querySelector("#dEntWsp").addEventListener("click", () => { const t = ta.value; if (t.trim()) window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); });
   llenar();
@@ -6695,7 +6707,7 @@ function dibujarModelo() {
         ${r.cruce > 0.5 || r.fuera > 0.5 || m.sinContorno ? `<p class="pinfo avc-w">${r.cruce > 0.5 ? `Hay <b>${fmtM2(r.cruce)}</b> donde dos liberaciones se cruzan (contadas una sola vez). ` : ""}${r.fuera > 0.5 ? `<b>${fmtM2(r.fuera)}</b> quedan fuera del borde de la base y no cuentan. ` : ""}${m.sinContorno ? `${m.sinContorno} ${m.sinContorno === 1 ? "liberación no tiene" : "liberaciones no tienen"} contorno real (súbela de nuevo).` : ""}</p>` : ""}`
         : `<div class="mres"><span><b>${m?.n || 0}</b> ${m?.n === 1 ? "liberación" : "liberaciones"}</span>${r ? `<span><b>${fmtM2(r.total)}</b> liberados</span>` : ""}<span class="muted">Sin base: sube el XML base para ver el porcentaje.</span></div>`)
         : `<div class="mres"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"} en el frente</span><button type="button" class="linkbtn" data-vercapas>Ver el avance de cada capa</button></div>`}
-      <div class="legend">${leyCol}${P.mGrupo && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : ""}${eje ? '<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>' : ""}</div>
+      <div class="legend">${leyCol}${P.mGrupo && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : ""}${eje ? `<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>` : ""}</div>
       <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span>${P.mGrupo ? `<button type="button" class="mini" data-base>${base ? "Reemplazar base" : "Subir base"}</button>${base ? '<button type="button" class="mini warn-mini" data-quitabase>Quitar base</button>' : ""}` : '<button type="button" class="mini" data-base>Subir base de una capa</button>'}</div>
       <div class="mreal" id="mPlanBox"><div id="mPlan"></div><div class="rzoom" role="group" aria-label="Acercar o alejar"><button type="button" data-rz="+" aria-label="Acercar">+</button><button type="button" data-rz="-" aria-label="Alejar">−</button><button type="button" data-rz="0" aria-label="Ver todo">Todo</button></div></div>
       <p class="nota-g">Planta real a escala, girada${eje ? " a lo largo del eje" : " según la forma de la capa"}. ${P.mFull ? "Rueda" : "Ctrl + rueda"} para acercar, arrastra para moverte y doble clic para ver todo; toca una liberación para elegirla y otra vez para ver sus datos${eje && mod ? "; toca cualquier punto para ver esa sección" : ""}.${base ? ` Base: ${esc(base.nombre || "")}.` : ""}</p>`;

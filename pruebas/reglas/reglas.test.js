@@ -336,6 +336,9 @@ async function caso(nombre, fn) { try { await fn(); ok++; console.log('OK   ', n
   await caso('gabinete NO valida un pendiente', () => assertFails(paso(gab, 'gab', 'VT', cqa(), 'VC', 'PT')));
   await caso('gabinete NO deja un validado sin enlace', () => assertFails(updateDoc(lib('V1'), { cqaLink: '' })));
   await caso('gabinete NO pasa un validado a pendiente, observado ni en proceso (primero se quita la validación)', async () => { for (const a of ['PT', 'OB', 'EP', 'RE']) await assertFails(updateDoc(lib('V1'), { estado: a })); });
+  await caso('gabinete NO corrige la validación de uno que ya volvió a «Entregado» (otra persona la quitó)', () => assertFails(updateDoc(lib('V2'), { ...cqa({ cqaLink: 'https://cqa.example.com/doc/999' }), editadoEn: serverTimestamp(), editadoPor: U.gab })));
+  await caso('gabinete NO pone datos de validación en un «En proceso»', () => assertFails(updateDoc(lib('VP'), { cqaLink: 'https://cqa.example.com/x' })));
+  await caso('flujo: un «Entregado» con restos de validación (edición a destiempo) se puede seguir tocando y volver a validar', async () => { await sinReglas('liberaciones', 'VR', { ...bF, estado: 'EC', numero: 'SKT-TOP-01290', xmlEntrega: [X('SKT-TOP-01290')], cqaLink: 'https://viejo/x', cqaNota: 'resto' }); await assertSucceeds(updateDoc(lib('VR'), { carpeta: 'https://x/y' })); await assertSucceeds(paso(gab, 'gab', 'VR', cqa(), 'VC', 'EC')); });
   await caso('topógrafo NO valida por CQA', () => assertFails(paso(topo, 'topo', 'V6', cqa({ cqaPor: U.topo }), 'VC', 'EC')));
   await caso('topógrafo NO toca un validado', () => assertFails(updateDoc(doc(topo, 'liberaciones', 'V1'), { descripcion: 'otra' })));
   await caso('administrador valida y quita la validación', async () => { await assertSucceeds(paso(adm, 'adm', 'V6', cqa({ cqaPor: U.adm }), 'VC', 'EC')); await assertSucceeds(paso(adm, 'adm', 'V6', sinCqa, 'EC', 'VC')); });

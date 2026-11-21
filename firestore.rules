@@ -87,13 +87,19 @@ service cloud.firestore {
     function pasoDeEstado() {
       let de = resource.data.get('estado', '');
       let a = request.resource.data.get('estado', '');
-      return (a != 'VC' || conLinkCqa()) && (a == de
+      return (a == 'VC' ? conLinkCqa() : sinCqa()) && (a == de
         || (a == 'EP' && de in ['PT', 'OB'] && request.resource.data.get('numero', '') != '')
         || (a == 'OB' && de in ['PT', 'EP'])
         || (a == 'RE' && de in ['PT', 'OB'])
         || (a == 'EC' && de in ['EP', 'VC'])
         || (a == 'VC' && de == 'EC')
         || (a == 'PT' && de in ['OB', 'EP', 'RE']));
+    }
+    // Fuera de «Validado por CQA» los datos de la validación no se ponen ni se cambian (solo pueden borrarse): así, corregir una validación
+    // que otra persona acaba de quitar se rechaza en vez de dejar un «Entregado» con enlace de validación.
+    function sinCqa() {
+      let c = ['cqaLink', 'cqaFecha', 'cqaNota', 'cqaPor', 'cqaNombre', 'cqaEn'];
+      return !request.resource.data.keys().hasAny(c) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(c);
     }
     // «Validado por CQA» lleva siempre el enlace (http o https, sin espacios) al documento validado
     function conLinkCqa() {
