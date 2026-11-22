@@ -1527,7 +1527,7 @@ body:has(.cap-bulk.flota.on) .toast{bottom:calc(var(--nav-h) + 24px + var(--bulk
 .mxml-n{font-size:13px;color:var(--muted);font-weight:600}.mxml-n b{color:var(--ink)}
 .mxml-v{font-size:12.5px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .mxml-h .mini{min-height:32px;padding:0 10px}
-.mxq{flex:1 1 150px;max-width:260px;min-width:120px;min-height:32px;font-size:13px;padding:4px 10px;margin-left:auto}
+.mxq{flex:1 1 90px;max-width:220px;min-width:90px;min-height:32px;font-size:13px;padding:4px 10px;margin-left:auto}
 .mxml-yo,.mleg-yo{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:2px 9px;white-space:nowrap}
 .mxq-no{margin-left:auto}
 .mxml-b{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;max-height:300px;overflow:auto;margin-top:6px;overscroll-behavior:contain}
@@ -1561,10 +1561,12 @@ body:has(.cap-bulk.flota.on) .toast{bottom:calc(var(--nav-h) + 24px + var(--bulk
 .mcomb{align-items:center}.mcomb .mini{min-height:32px}
 /* La barra de la resaltada flota sobre la planta (no la empuja hacia abajo al resaltar) */
 .mplw{position:relative}
-.mrsel{position:absolute;z-index:4;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--accent);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 2px 10px rgba(17,28,25,.12);border-radius:10px;padding:6px 10px}
+.mrsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--accent);background:var(--surface);border-radius:10px;padding:6px 10px}
+.mxaqui{margin-left:8px;font-size:11.5px;font-weight:700;color:var(--accent)}
+.mrsel-w{margin:0 0 6px}.mrsel-h{margin:0;padding:11px 10px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}.mrsel:not([hidden])+.mrsel-h{display:none}
+@media (min-width:760px){.mrsel-w{min-height:46px}}
 .mrsel[hidden]{display:none}
-/* Arrastrar o usar la rueda sobre la barra sigue moviendo la planta; solo sus botones se tocan */
-.mrsel{pointer-events:none}.mrsel button{pointer-events:auto}
+
 .mrsel-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;flex:1 1 260px}
 .mrsel-a{font-weight:700;color:var(--ob)}
 .mrsel-b{display:flex;flex-wrap:wrap;gap:6px}.mrsel-b .mini{min-height:32px}
@@ -1587,7 +1589,7 @@ body:has(.cap-bulk.flota.on) .toast{bottom:calc(var(--nav-h) + 24px + var(--bulk
   .mxh{padding-left:8px}
 }
 /* En el celular la planta es baja: la barra de la resaltada va encima de ella, no sobre ella */
-@media (max-width:759px){.mrsel{position:static;margin:0 0 6px;box-shadow:none;pointer-events:auto}}
+
 @media (max-width:620px){
   .pfila{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto}
   .pfila .st{white-space:normal;min-width:0}
@@ -2183,7 +2185,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.48.0";
+const VERSION_APP = "1.48.1";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -6170,7 +6172,7 @@ function prevSuperficies(nuevas, subId) {
   dialogo(nuevas.length === 1 ? "Subir superficie de liberación" : `Subir ${nuevas.length} superficies`, `<datalist id="dlModCapa">${[...capasDe].sort(natural).map(c => `<option value="${esc(c)}">`).join("")}</datalist>${filas}`, o => {
     const lst = nuevas.map((x, i) => { const codigo = (o["k" + i] || "").toUpperCase(); return { ...x, codigo, tipoId: o["t" + i] || "", capa: normCapa(o["c" + i] || "", subId, o["t" + i] || "") }; });
     if (lst.length) { ls.set("lib.modTipo", lst[lst.length - 1].tipoId); ls.set("lib.modCapa", lst[lst.length - 1].capa); }
-    guardarSuperficies(lst, subId).then(ok => { if (!ok) return; const g = lst[0], P = S.panel; if (P.mVer && P.subId === subId) { lst.forEach(x => P.mVer.add(x.id)); guardarVer(); } else P.mGrupo = grupoDe(g.tipoId, g.capa); P.mSel = g.id; const sta = g.pk0 == null ? null : (MOD.secc[subId]?.est || []).find(s => s >= g.pk0 - 0.05 && s <= g.pk1 + 0.05); if (sta != null) S.panel.mSta = sta; S.panel.mVB = null; dibujarModelo(); });
+    guardarSuperficies(lst, subId).then(ok => { if (!ok || S.panel.subId !== subId) return; quedarEnVista(lst.map(x => x.id)); S.panel.mSel = lst[0].id; S.panel.mVB = null; dibujarModelo(); });
   }, nuevas.length === 1 ? "Guardar superficie" : `Guardar ${nuevas.length}`, { ancho: true, sinFoco: true });
 }
 async function guardarSuperficies(lst, subId, msg) {
@@ -6298,8 +6300,8 @@ function editarSuperficie(id) {
       const b = writeBatch(db); b.update(doc(db, "superficies", id), d); b.set(doc(db, "superficiesRes", subId), { r: { [id]: supCompacto({ ...x, ...d }) } }, { merge: true });
       b.commit().then(() => toast("Guardado")).catch(e => toast("No se guardó: " + errGuardar(e), "bad"));
       MOD.res[subId][id] = supCompacto({ ...x, ...d }); const m = MOD.sup[subId]?.get(id); if (m) Object.assign(m, d, { _v: d.v });
-      // Con una capa se sigue a la liberación a su capa nueva; la vista combinada no cambia (la liberación sigue en ella)
-      if (!S.panel.mVer) S.panel.mGrupo = d.grupo; dibujarModelo();
+      // Si cambió de capa no se la sigue ni desaparece: se queda en lo que se estaba mirando
+      quedarEnVista([id]); dibujarModelo();
     }, "Guardar", { ancho: true, sinFoco: true });
   dlg.querySelector("#eFicha")?.addEventListener("click", () => { dlg.cerrar(true); abrirFichaId(r.id); });
   dlg.querySelector("#eQuitar").addEventListener("click", async () => { dlg.cerrar(true); await quitarSuperficie(x); });
@@ -6740,6 +6742,16 @@ function guardarVer() {
 }
 // Volver a la capa de trabajo (elegir una capa siempre sale de la vista combinada)
 function salirVer() { const P = S.panel; if (!P.mVer) return; P.mVer = null; guardarVer(); }
+// Lo recién subido o editado se queda en lo que se estaba mirando (ni se salta a su capa ni se mueve la sección): con «Todas» ya
+// está; en vista combinada se suma; con una capa elegida, si es de otra, la vista pasa a combinada (lo que se veía + eso)
+function quedarEnVista(ids) {
+  const P = S.panel;
+  if (P.mVer) { ids.forEach(id => P.mVer.add(id)); guardarVer(); return; }
+  if (!P.mGrupo) return;
+  const veo = new Set(supsGrupo().vis.map(x => x.id)); if (ids.every(id => veo.has(id))) return;
+  ids.forEach(id => veo.add(id)); P.mVer = veo; P.mVerSub = P.subId; guardarVer();
+  toast("Es de otra capa: la sumé a lo que estabas viendo (vista combinada)");
+}
 // Ojo, «Solo», «Mostrar todas» y «Ocultar todas»: se parte de lo que se veía
 function cambiarVer(fn) {
   const P = S.panel; if (!P.mVer) P.mVer = new Set(supsGrupo().vis.map(x => x.id));
@@ -6901,7 +6913,7 @@ function pintarModeloYa() {
   const segCol = `<span class="seg-l">Color por</span><div class="seg" role="group" aria-label="Color de las liberaciones">${[["tipo", "Tipo"], ["estado", "Estado"], ["cada", "Cada una"]].map(([v, t]) => `<button type="button" data-colpor="${v}" aria-pressed="${cp === v}">${t}</button>`).join("")}</div>`;
   // Los colores de los tipos y de cada liberación están en el panel «Liberaciones (XML)»; la leyenda guarda los estados (con «Estado») y los símbolos
   const leyCol = cp === "estado" ? leyEst : estados.OB ? `<span><i style="background:repeating-linear-gradient(45deg,${TOK.muted} 0 4px,#fff 4px 6px)"></i>Observado (rayado)</span>` : "";
-  const gT = gTrab(), panel = htmlXml(todas, vis) + '<div class="mplw"><div class="mrsel" id="mRsel" hidden></div>';
+  const gT = gTrab(), panel = htmlXml(todas, vis) + '<div class="mrsel-w"><div class="mrsel" id="mRsel" hidden></div><p class="mrsel-h">Ninguna resaltada: toca una liberación en la lista, la planta o la sección.</p></div><div class="mplw">';
   let cab;
   if (real) {
     const m = gT ? medidaGrupo(subId, gT) : null, base = m?.base, r = m?.r;
@@ -6965,8 +6977,10 @@ const nomTipoM = t => t ? nom(L.tipo(t), t) : "Sin tipo";
 function htmlXml(todas, vis) {
   const P = S.panel, M = todas.length; if (!M) return "";
   const vset = new Set(vis.map(x => x.id)), N = vis.length, cp = colorPor(), abre = P.mXabre ??= enPC(), ab = P.mXab ||= new Set();
-  // Una resaltada nueva despliega su tipo y su capa
-  const xs0 = P.mSel && P._abSel !== P.mSel && todas.find(x => x.id === P.mSel); if (xs0) { P._abSel = P.mSel; ab.add("t:" + (xs0.tipoId || "")); ab.add("c:" + xs0.grupo); }
+  // Una resaltada nueva abre su capa solo si su tipo ya estaba desplegado: abrir el árbol al resaltar desde la planta o al subir
+  // empujaba el dibujo fuera de la pantalla. Plegados, el tipo y la capa que la contienen llevan una marca («aquí está»)
+  const xs0 = P.mSel && P._abSel !== P.mSel && todas.find(x => x.id === P.mSel); if (xs0) { P._abSel = P.mSel; if (ab.has("t:" + (xs0.tipoId || ""))) ab.add("c:" + xs0.grupo); }
+  const aqui = xs => xs.some(x => x.id === P.mSel) ? '<span class="mxaqui" title="Aquí está la resaltada">● resaltada</span>' : "";
   const q = (P.mXq || "").trim().toLowerCase(), hay = x => !q || [x.codigo, x.nombre, nomTipoM(x.tipoId), x.capa].some(v => (v || "").toLowerCase().includes(q));
   const ojo = (n, k, xs, nombre) => { const v = xs.filter(x => vset.has(x.id)).length, st = !v ? "off" : v === xs.length ? "on" : "mix";
     return `<button type="button" class="mxo ${st}" data-xo="${n}" data-k="${esc(k)}" data-f="o:${n}:${esc(k)}" aria-pressed="${st === "mix" ? "mixed" : st === "on"}" aria-label="${st === "on" ? "Ocultar" : "Mostrar"} ${esc(nombre)}" title="${st === "on" ? "Visible: toca para ocultar" : st === "mix" ? "Algunas visibles: toca para mostrar todas" : "Oculta: toca para mostrar"}">${OJOS[st]}</button>`; };
@@ -6985,9 +6999,9 @@ function htmlXml(todas, vis) {
     const xs = [...capas.values()].flat(), abT = !!q || ab.has("t:" + t), nT = nomTipoM(t);
     const hijos = abT ? [...capas.entries()].sort((a, b) => natural(a[0], b[0])).map(([g, ls2]) => {
       const abC = !!q || ab.has("c:" + g), nC = g.split("|")[1] || "Sin capa";
-      return `<div class="mxcap${abC ? " ab" : ""}"><div class="mxr">${ojo("c", g, ls2, nT + " · " + nC)}<button type="button" class="mxn" data-xab="c:${esc(g)}" data-f="a:c:${esc(g)}" aria-expanded="${abC}"><span class="mxf" aria-hidden="true"></span>${esc(nC)} ${cuenta(ls2)}</button>${solo("c", g, nT + " · " + nC)}</div>
+      return `<div class="mxcap${abC ? " ab" : ""}"><div class="mxr">${ojo("c", g, ls2, nT + " · " + nC)}<button type="button" class="mxn" data-xab="c:${esc(g)}" data-f="a:c:${esc(g)}" aria-expanded="${abC}"><span class="mxf" aria-hidden="true"></span>${esc(nC)} ${cuenta(ls2)}${abC ? "" : aqui(ls2)}</button>${solo("c", g, nT + " · " + nC)}</div>
         ${abC ? `<div class="mxh">${ls2.slice().sort((a, b) => (a.pk0 ?? 1e12) - (b.pk0 ?? 1e12) || natural(a.codigo || a.nombre, b.codigo || b.nombre)).map(fila).join("")}</div>` : ""}</div>`; }).join("") : "";
-    return `<div class="mxt${abT ? " ab" : ""}"><div class="mxr">${ojo("t", t, xs, nT)}${muestraT(t)}<button type="button" class="mxn" data-xab="t:${esc(t)}" data-f="a:t:${esc(t)}" aria-expanded="${abT}"><span class="mxf" aria-hidden="true"></span>${esc(nT)} ${cuenta(xs)}</button>${abT ? solo("t", t, nT) : ""}</div>${abT ? `<div class="mxh">${hijos}</div>` : ""}</div>`;
+    return `<div class="mxt${abT ? " ab" : ""}"><div class="mxr">${ojo("t", t, xs, nT)}${muestraT(t)}<button type="button" class="mxn" data-xab="t:${esc(t)}" data-f="a:t:${esc(t)}" aria-expanded="${abT}"><span class="mxf" aria-hidden="true"></span>${esc(nT)} ${cuenta(xs)}${abT ? "" : aqui(xs)}</button>${abT ? solo("t", t, nT) : ""}</div>${abT ? `<div class="mxh">${hijos}</div>` : ""}</div>`;
   }).join("");
   const avisos = [N === 0 ? `<p class="mxav">${P.mVer ? "Todas están ocultas: usa «Mostrar todas» o el ojo de cada una." : "Esta capa aún no tiene liberaciones; con el ojo puedes ver las de otras capas."}</p>` : "",
     cp === "cada" && N > PAL_UNA.length ? `<p class="mxav">Hay más liberaciones visibles (${N}) que colores (${PAL_UNA.length}): oculta algunas o usa «Solo».</p>` : "",

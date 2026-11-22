@@ -21,6 +21,16 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.48.1: al subir un XML, se queda en lo que estabas mirando
+
+Cambio mínimo. No cambia las reglas de Firebase.
+
+- **Subir un XML al Modelo 2D ya no cambia la vista**: antes la app saltaba a la capa de lo subido y movía la sección a su PK, y lo que se estaba mirando desaparecía. Ahora lo subido **se suma a lo que se veía** y queda **resaltado**: con «Todas» aparece ahí; si es de la capa que se mira, aparece en ella (con su avance); si es de otra capa, la vista pasa a **combinada** (lo que se veía + lo subido), un aviso lo dice y el botón «Volver a la capa…» sigue a mano. La sección no se mueve; la barra de la resaltada ofrece «Ir a su sección».
+- Lo mismo al **cambiarle el tipo o la capa** a una liberación desde «Editar datos»: sigue a la vista junto a las demás, sin saltar a su capa nueva.
+- **La barra de la resaltada ya no flota sobre la planta** (tapaba justo lo que se acababa de resaltar o de subir): va en su propio renglón encima del dibujo, con el sitio reservado.
+- **Resaltar desde la planta, la sección o al subir ya no despliega el árbol del panel** (empujaba la planta fuera de la pantalla): el tipo y la capa que la contienen llevan la marca «● resaltada». Si el tipo ya estaba desplegado, sí se abre su capa.
+- Pruebas: `prueba65` suma el caso (88 revisiones); las pruebas 8 y 11 se adaptaron (ya no se salta de capa ni de sección al subir).
+
 ## Versión 1.48.0: Modelo 2D más claro — panel de liberaciones (XML), vista combinada y resaltar
 
 Cambio mediano. No cambia las reglas de Firebase ni lo que se guarda (lo nuevo es de cada persona, en su aparato).

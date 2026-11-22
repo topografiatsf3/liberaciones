@@ -61,7 +61,7 @@ const aceptar = async p => { await p.waitForSelector('.dlg.on [type=submit]'); a
   ok(await p.$$eval('#mReal .rlab.pk', x => x.length) >= 2, 'el eje con sus progresivas sobre la planta real');
   await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/01-planta-real.png' });
   // Elegir una liberación en la planta: va a su sección
-  const lib = await p.$('#mReal g[clip-path] .rlib[data-sid$="skt-top-02686"]'); const bx = await lib.boundingBox();
+  const lib = await p.$('#mReal g[clip-path] .rlib[data-sid$="skt-top-02686"]'); await lib.scrollIntoViewIfNeeded(); const bx = await lib.boundingBox();
   await p.mouse.click(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.waitForTimeout(400);
   ok(/PK 2\+2[2-6]0/.test(await p.textContent('#mSecT')), 'tocar una liberación la elige y va a su sección: ' + await p.textContent('#mSecT'));
   // Acercar y arrastrar

@@ -294,6 +294,37 @@ const A = SIDL('A'), B = SIDL('B'), C = SIDL('C'), Dd = SIDL('D'), E = SIDL('E')
   ok(await p.$eval('#mRsel', e => !e.hidden) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'celular: resaltar muestra la barra y nada se sale de la pantalla');
   await ctx.close();
 
+  // ===== 9. Subir un XML o cambiarle la capa: se queda en lo que se estaba mirando (1.48.1) =====
+  ({ ctx, p } = await abrir(b)); await montar(p);
+  const nRes = () => p.evaluate(() => Object.keys(window.__fakeStore()['superficiesRes/pp-oeste'].r).length);
+  const subir = async (archivo, tipo, capa) => { const n = await nRes(); await p.setInputFiles('#mFile', D(archivo)); await p.waitForSelector('.dlg.on .mprev-c'); await p.selectOption('.dlg.on select[name=t0]', tipo); await p.fill('.dlg.on input[name=c0]', capa); await p.click('.dlg.on [type=submit]'); await hasta(p, n => Object.keys(window.__fakeStore()['superficiesRes/pp-oeste'].r).length > n, n, 20000); await quieto(p, 600); };
+  // a) Mirando una capa, se sube una liberación de OTRA capa: no salta a esa capa ni mueve la sección; se suma (vista combinada) y queda resaltada
+  await p.selectOption('#mGrupo', 'filtro1|Capa 8'); await quieto(p, 300); await irSta(p, 140);
+  const antes9 = await sids(p, '#mReal [data-sid]'), sta9 = await p.$eval('#mSta', e => e.value);
+  await subir('liberacion-prueba.xml', 'geotextil', 'Capa 9');
+  const tras9 = await sids(p, '#mReal [data-sid]'), nueva9 = tras9.filter(x => !antes9.includes(x));
+  ok(antes9.length >= 2 && antes9.every(x => tras9.includes(x)) && nueva9.length === 1, `tras subir un XML de otra capa sigo viendo lo que veía (${antes9.length}) más lo subido (${tras9.length} en la planta)`);
+  ok(/liberaciones de 2 capas/.test(await p.textContent('#mBody .mcomb')) && /^Vista combinada/.test(await p.$eval('#mGrupo', s => s.selectedOptions[0].textContent)) && /Volver a la capa Relleno de filtro 1 · Capa 8/.test(await p.textContent('#mBody [data-xvolver]')) && /la sumé a lo que estabas viendo/.test(await p.textContent('#toast')), 'la cabecera y un aviso lo dicen: vista combinada de 2 capas, con el botón para volver a la capa que miraba');
+  ok(await p.$eval('#mSta', e => e.value) === sta9, 'la sección no se mueve al subir');
+  ok(await p.$eval('#mRsel', e => !e.hidden && /Geotextil · Capa 9/.test(e.textContent)), 'lo subido queda resaltado, con su barra (Geotextil · Capa 9)');
+  // b) Mirando una capa, se sube una liberación de ESA capa: sigue en la capa (con su avance), sin vista combinada
+  await clic(p, '#mBody [data-xvolver]'); await p.selectOption('#mGrupo', 'geotextil|Capa 9'); await quieto(p, 300);
+  const antesB = await sids(p, '#mReal [data-sid]');
+  await subir('liberacion-cruce.xml', 'geotextil', 'Capa 9');
+  ok(!(await p.$('#mBody .mcomb')) && await p.$eval('#mGrupo', s => s.value) === 'geotextil|Capa 9' && (await sids(p, '#mReal [data-sid]')).length === antesB.length + 1, 'si lo subido es de la capa que miro, sigo en esa capa y aparece ahí');
+  // c) Con «Todas»: sigue en «Todas»
+  await p.selectOption('#mGrupo', ''); await quieto(p, 300); const antesC = (await sids(p, '#mReal [data-sid]')).length;
+  await subir('liberacion-fuera.xml', 'stn', 'Capa 10');
+  ok(!(await p.$('#mBody .mcomb')) && await p.$eval('#mGrupo', s => s.value) === '' && (await sids(p, '#mReal [data-sid]')).length === antesC + 1, 'con «Todas» sigo en «Todas» y lo subido aparece');
+  // d) Cambiarle la capa a una desde «Editar datos» mirando su capa: no desaparece ni me lleva a la otra capa
+  await p.keyboard.press('Escape'); await quieto(p, 200); await p.selectOption('#mGrupo', 'filtro1|Capa 8'); await quieto(p, 300);
+  const antesD = await sids(p, '#mReal [data-sid]');
+  await abrirNodo(p, 't:filtro1'); await abrirNodo(p, 'c:filtro1|Capa 8'); await clic(p, `#mXml [data-sed="${A}"]`); await p.waitForSelector('.dlg.on #eK');
+  await p.fill('.dlg.on [name=c]', 'Capa 12'); await p.click('.dlg.on [type=submit]'); await quieto(p, 600);
+  const trasD = await sids(p, '#mReal [data-sid]');
+  ok(antesD.includes(A) && trasD.includes(A) && antesD.every(x => trasD.includes(x)) && /^Vista combinada/.test(await p.$eval('#mGrupo', s => s.selectedOptions[0].textContent)), 'al cambiarle la capa a una liberación sigo viéndola junto a las demás (vista combinada), no salto a su capa nueva');
+  await ctx.close();
+
   ok(errores.length === 0, 'sin errores de la página ni de la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await b.close();
 })().catch(e => { console.log('FALLA:', e.stack || e.message); process.exitCode = 1; });
