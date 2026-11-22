@@ -60,10 +60,11 @@ const rotulos = (p, sel) => p.$$eval(sel, x => x.map(t => t.textContent));
   ok((await rotulos(p, '#mReal .rlab.pk')).length > pk0, 'al acercar aparecen más progresivas sobre el eje');
   ok(/E \d+\.\d\d · N \d+\.\d\d · PK \d\+\d{3}/.test(await p.textContent('#mCoord')), 'lectura de Este, Norte, progresiva y desfase bajo el cursor: ' + await p.textContent('#mCoord'));
   await p.screenshot({ path: OUT + '/01-planta-acercada.png' });
-  await p.click('[data-rz="0"]'); await p.mouse.move(sv.x + 12, sv.y + 12);
+  // «Todo» puede bajar la página (desde la 1.48 el panel «Liberaciones (XML)» va sobre la planta): se mide otra vez dónde quedó
+  await p.click('[data-rz="0"]'); const sv2 = await (await p.$('#mReal')).boundingBox(); await p.mouse.move(sv2.x + 12, sv2.y + 12);
   for (let i = 0; i < 3; i++) { await rueda(p, 0, -300); await p.waitForTimeout(40); }
   ok((await vbDe(p))[2] < vb0[2] / 2, 'se acerca también en una esquina vacía');
-  await p.mouse.dblclick(sv.x + 12, sv.y + 12); await p.waitForTimeout(200);
+  await p.mouse.dblclick(sv2.x + 12, sv2.y + 12); await p.waitForTimeout(200);
   ok((await vbDe(p))[2] === vb0[2], 'doble clic fuera de las liberaciones vuelve a ver todo');
 
   // --- Sección: rueda, arrastre y escala vertical

@@ -88,18 +88,18 @@ const store = p => p.evaluate(() => window.__fakeStore());
   await g.click(); await p.waitForTimeout(200);
   ok(/PK 0\+4[2-5]0/.test(await p.textContent('#mSecT')), 'tocar una liberación va a su sección: ' + await p.textContent('#mSecT'));
   await p.screenshot({ path: OUT + '/06-todas.png', fullPage: true });
-  await p.click('#mLista tr[data-sid$="skt-top-02161"]'); await p.waitForSelector('.dlg #eQuitar');
+  await p.click('#mLista tr[data-sid$="skt-top-02161"] [data-sed]'); await p.waitForSelector('.dlg #eQuitar');
   ok((await p.textContent('.dlg')).includes('Entregado a Calidad'), 'muestra el estado de su registro');
   await p.screenshot({ path: OUT + '/07-datos.png' });
   await p.fill('.dlg #eC', 'Capa 9'); await p.click('.dlg [type=submit]'); await p.waitForTimeout(300);
   ok((await store(p))['superficiesRes/pp-oeste'].r['pp-oeste~0-420-0-450-stn-f1-skt-top-02161'][3] === 'Capa 9', 'cambiar la capa de una superficie');
   // Quitar con confirmación
   await p.selectOption('#mGrupo', ''); await p.waitForTimeout(200);
-  await p.click('#mLista tr[data-sid$="210826etapa2-550-1"]'); await p.waitForSelector('.dlg #eQuitar'); await p.click('.dlg #eQuitar');
-  await p.waitForSelector('.dlg .dlg-p'); await p.waitForTimeout(300); ok((await p.textContent('.dlg h3')) === 'Quitar superficie', 'pide confirmar antes de quitar');
+  await p.click('#mLista tr[data-sid$="210826etapa2-550-1"] [data-sed]'); await p.waitForSelector('.dlg #eQuitar'); await p.click('.dlg #eQuitar');
+  await p.waitForSelector('.dlg .dlg-p'); await p.waitForTimeout(300); ok((await p.textContent('.dlg h3')) === 'Quitar del modelo', 'pide confirmar antes de quitar');
   await p.click('.dlg [data-x]'); await p.waitForTimeout(300);
   ok(Object.keys((await store(p))['superficiesRes/pp-oeste'].r).length === 7, 'cancelar no quita nada');
-  await p.click('#mLista tr[data-sid$="210826etapa2-550-1"]'); await p.waitForSelector('.dlg #eQuitar'); await p.click('.dlg #eQuitar'); await p.waitForSelector('.dlg .dlg-p'); await p.click('.dlg [type=submit]');
+  await p.click('#mLista tr[data-sid$="210826etapa2-550-1"] [data-sed]'); await p.waitForSelector('.dlg #eQuitar'); await p.click('.dlg #eQuitar'); await p.waitForSelector('.dlg .dlg-p'); await p.click('.dlg [type=submit]');
   await p.waitForFunction(() => Object.keys(window.__fakeStore()['superficiesRes/pp-oeste'].r).length === 6);
   ok(true, 'confirmar sí la quita');
   // Recargar: lee el modelo guardado

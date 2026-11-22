@@ -1,7 +1,8 @@
 // Modelo 2D: color de las liberaciones por tipo (como en Civil 3D) o por estado.
 //  · Sin elección, cada tipo sale de una paleta fija por su id (no cambia al reordenar la lista de tipos)
 //  · Ajustes → Tipos: selector de color por tipo (se guarda en listas/tipos) y «↺» para volver al color por defecto
-//  · Modelo 2D con «Color por: Tipo» (planta real, planta desarrollada, sección, leyenda y lista) y con «Estado» (idéntico a antes)
+//  · Modelo 2D con «Color por: Tipo» (planta real, planta desarrollada, sección, panel «Liberaciones (XML)» y lista) y con «Estado»
+//    (planta y sección idénticas a antes; desde la 1.48 la leyenda de tipos es el panel y los cruces son solo del mismo tipo y capa)
 //  · El conmutador se recuerda; «Observado» se conserva como rayado (planta) y línea cortada (sección)
 //  · Celular: el conmutador y el selector de color caben y miden 44 px o más
 // Uso: PUERTO=8772 node pruebas/prueba64.js
@@ -15,7 +16,9 @@ const errores = [];
 const ok = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1; } else console.log('ok  -', m); return !!c; };
 const ANTES = process.env.ANTES ? fs.readFileSync(process.env.ANTES, 'utf8') : execFileSync('git', ['show', 'ad6916f:index.html'], { cwd: path.join(__dirname, '..'), maxBuffer: 64e6 }).toString('utf8')
   // la muestra del «Eje» en la leyenda salía sin color (comillas simples): se arregló en la misma versión, así que la base se compara ya arreglada
-  .replace(`'<span><i style="background:\${TOK.ink};height:2px"></i>Eje</span>'`, '`<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>`');
+  .replace(`'<span><i style="background:\${TOK.ink};height:2px"></i>Eje</span>'`, '`<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>`')
+  // desde la 1.48 los cruces de la planta real solo se calculan entre liberaciones del mismo tipo y capa: la base se compara con eso ya aplicado
+  .replace('const a = bb[i], b = bb[j]; if (a[0][1]', 'if (libs[i].x.grupo !== libs[j].x.grupo) continue; const a = bb[i], b = bb[j]; if (a[0][1]');
 const PALETA = ['#2f6fb5', '#d9731a', '#2e8b57', '#8e5bb5', '#c2415d', '#1a9aa8', '#a8892b', '#7a4f2c', '#5a6fd0', '#6aa12a', '#d1479f', '#5a6b73', '#b5382a'];
 // Lo mismo que hace la app: FNV-1a del id del tipo, módulo el largo de la paleta; si ese color ya lo tiene otro tipo, el siguiente libre (por orden de id)
 const hashTipo = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % PALETA.length; };
@@ -95,10 +98,10 @@ const S1 = 'pp-oeste~0-000-0-015-stn-f1-skt-top-02360';
   ok(f.length === 4 && f.every(x => colorFill(x).toLowerCase() === esp[x.sid]), `planta real: cada liberación con el color de su tipo (${f.map(x => x.fill).join(' ')})`);
   ok(f.filter(x => x.fill.startsWith('url(#obs-')).map(x => x.sid).join() === obs && !!(await p.$(`#mPlan pattern#obs-${esp[obs].slice(1)}`)), 'planta real: solo la «Observado» va rayada, con el color de su tipo (patrón propio en el SVG)');
   ok(/Relleno de filtro 2 · Observado/.test(await p.$eval(`#mPlan [data-sid="${obs}"] title`, t => t.textContent)), 'planta real: el cursor muestra el tipo y el estado (el color no es la única señal)');
-  // Leyenda
-  const ley = await p.$eval('.legend', e => e.textContent);
-  ok(/Relleno de filtro 1 \(2\)/.test(ley) && /Relleno de filtro 2 \(1\)/.test(ley) && /Geotextil \(1\)/.test(ley) && /Observado \(rayado\)/.test(ley) && !/Entregado a Calidad|Pendiente topografía/.test(ley), `la leyenda nombra los tipos presentes con su cuenta (y el rayado de Observado): «${ley.replace(/\s+/g, ' ').trim()}»`);
-  ok((await p.$$eval('.legend i', is => is.map(i => i.style.backgroundColor))).includes(hexARgb(esp[S1])), 'la muestra de la leyenda lleva el color del tipo');
+  // Leyenda: los tipos con su cuenta están en el panel «Liberaciones (XML)»; la leyenda guarda el rayado de Observado
+  const ley = await p.$eval('#mXml', e => e.textContent.replace(/\s+/g, ' ')), leyS = await p.$eval('.legend', e => e.textContent);
+  ok(/Relleno de filtro 1 2\/2/.test(ley) && /Relleno de filtro 2 1\/1/.test(ley) && /Geotextil 1\/1/.test(ley) && /Observado \(rayado\)/.test(leyS) && !/Entregado a Calidad|Pendiente topografía/.test(leyS), `el panel nombra los tipos presentes con su cuenta y la leyenda el rayado de Observado: «${ley.trim().slice(0, 160)}»`);
+  ok(await p.$eval('#mXml [data-xct="filtro1"]', i => i.value) === esp[S1], 'la muestra del tipo en el panel lleva su color');
   // Planta desarrollada
   await modo(p, 'des'); await p.waitForSelector('#mPlan .msup');
   f = await fills(p);
@@ -139,7 +142,7 @@ const S1 = 'pp-oeste~0-000-0-015-stn-f1-skt-top-02360';
     for (const m of ['real', 'des']) {
       await modo(a.p, m); await modo(n.p, m);
       const fa = await foto(a.p), fn = await foto(n.p);
-      for (const k of Object.keys(fa)) { const igual = fa[k] === fn[k]; ok(igual, `con «Estado», ${k} de la planta ${m === 'real' ? 'real' : 'desarrollada'} es idéntico al de antes (${fa[k].length} caracteres)`); if (!igual) { let i = 0; while (fa[k][i] === fn[k][i]) i++; console.log('   antes  …' + fa[k].slice(Math.max(0, i - 60), i + 80)); console.log('   ahora  …' + fn[k].slice(Math.max(0, i - 60), i + 80)); } }
+      for (const k of ['plan', 'sec']) { const igual = fa[k] === fn[k]; ok(igual, `con «Estado», ${k} de la planta ${m === 'real' ? 'real' : 'desarrollada'} es idéntico al de antes (${fa[k].length} caracteres)`); if (!igual) { let i = 0; while (fa[k][i] === fn[k][i]) i++; console.log('   antes  …' + fa[k].slice(Math.max(0, i - 60), i + 80)); console.log('   ahora  …' + fn[k].slice(Math.max(0, i - 60), i + 80)); } }
     }
     await a.ctx.close(); await n.ctx.close();
   }
@@ -165,7 +168,7 @@ const S1 = 'pp-oeste~0-000-0-015-stn-f1-skt-top-02360';
   await modo(p, 'real'); await p.waitForSelector('#mPlan .rlib');
   f = await fills(p);
   ok(f.filter(x => [S1, SID('SKT-TOP-90004')].includes(x.sid)).every(x => x.fill.toLowerCase() === '#ff00aa') && f.find(x => x.sid === SID('SKT-TOP-90003')).fill.toLowerCase() === defTipo('geotextil'), 'planta real: las liberaciones de ese tipo usan el color nuevo y las demás no cambian');
-  ok((await p.$$eval('.legend i', is => is.map(i => i.style.backgroundColor))).includes('rgb(255, 0, 170)') && /Relleno de filtro uno \(2\)/.test(await p.$eval('.legend', e => e.textContent)), 'la leyenda muestra el color nuevo con el nombre nuevo');
+  ok(await p.$eval('#mXml [data-xct="filtro1"]', i => i.value) === '#ff00aa' && /Relleno de filtro uno 2\/2/.test(await p.$eval('#mXml', e => e.textContent.replace(/\s+/g, ' '))), 'el panel muestra el color nuevo con el nombre nuevo');
   await modo(p, 'des'); f = await fills(p);
   ok(f.filter(x => [S1, SID('SKT-TOP-90004')].includes(x.sid)).every(x => x.fill.toLowerCase() === '#ff00aa'), 'planta desarrollada: color nuevo');
   await p.waitForSelector('#sSvg .mcut'); c = await cortes(p);
@@ -204,9 +207,10 @@ const S1 = 'pp-oeste~0-000-0-015-stn-f1-skt-top-02360';
     const m = await abrir(b, null, { ancho: 390, alto: 800 }); await montarModelo(m.p);
     await m.p.waitForSelector('#mBody [data-colpor]');
     const bt = await m.p.$$eval('#mBody [data-colpor]', bs => bs.map(x => { const r = x.getBoundingClientRect(); return { h: r.height, w: r.width, l: r.left, r: r.right }; }));
-    ok(bt.length === 2 && bt.every(x => x.h >= 44 && x.l >= 0 && x.r <= 390), `celular: el conmutador «Tipo | Estado» mide ${bt.map(x => Math.round(x.h)).join('/')} px de alto y cabe en 390 px`);
+    ok(bt.length === 3 && bt.every(x => x.h >= 44 && x.l >= 0 && x.r <= 390), `celular: el conmutador «Tipo | Estado | Cada una» mide ${bt.map(x => Math.round(x.h)).join('/')} px de alto y cabe en 390 px`);
     ok(await m.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'celular: el Modelo 2D no se sale de la pantalla a lo ancho');
-    ok(/Relleno de filtro 1/.test(await m.p.$eval('.legend', e => e.textContent)), 'celular: la leyenda por tipo también se ve');
+    await m.p.click('#mXml [data-xabre]'); await quieto(m.p, 300);
+    ok(/Relleno de filtro 1/.test(await m.p.$eval('#mXml', e => e.textContent)), 'celular: al abrir el panel se ven los tipos con su color');
     await ir(m.p, 'ajustes'); await m.p.click('[data-tab="tipos"]'); await m.p.waitForSelector('#tyList .tyrow');
     await m.p.fill('#tyList .tyrow[data-id="filtro1"] [data-k="col"]', '#ff00aa'); await hasta(m.p, () => (window.__fakeStore()['listas/tipos'].items.find(t => t.id === 'filtro1') || {}).color === '#ff00aa');
     const el = await m.p.$$eval('#tyList .tyrow[data-id="filtro1"] .tycol input, #tyList .tyrow[data-id="filtro1"] .tycol button, #tyList .tyrow[data-id="filtro1"] [data-k="mas"], #tyList .tyrow[data-id="filtro1"] .tog', es => es.map(x => { const r = x.getBoundingClientRect(); return { k: x.dataset.k || x.className, h: r.height, w: r.width, l: r.left, r: r.right, t: r.top }; }));

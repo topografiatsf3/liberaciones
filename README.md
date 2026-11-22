@@ -21,6 +21,18 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.48.0: Modelo 2D más claro — panel de liberaciones (XML), vista combinada y resaltar
+
+Cambio mediano. No cambia las reglas de Firebase ni lo que se guarda (lo nuevo es de cada persona, en su aparato).
+
+- **Panel «Liberaciones (XML)»** donde estaba la leyenda de colores de la planta: plegado ocupa lo mismo; se despliega por tipo ▸ capa ▸ liberación. Cada nivel tiene su **ojo** (mostrar u ocultar, con estado intermedio) y su **«Solo»**; arriba, buscador, **Mostrar todas** y **Ocultar todas**. Lo que se oculta es solo la vista de quien lo hace.
+- **Vista combinada**: al tocar un ojo o «Solo» se dibujan exactamente las liberaciones elegidas, de cualquier capa y tipo, en la planta real, la desarrollada y la sección (las demás ya no salen en gris). La cabecera lo dice («Vista combinada · N liberaciones de K capas») y ofrece volver a la capa. El avance, la base y los cruces siguen siendo por capa.
+- **Resaltar**: un clic en la fila del panel, en la planta, en la sección o en las tablas sube esa liberación al frente y atenúa las demás; una barra muestra su código, tipo, capa, estado y PK con «Ver solo esta», «Ir a su sección», «Editar datos» y «Quitar resaltado» (también Esc), y avisa si no pasa por la sección que se mira o si no tiene cortes. El clic en una fila ya no abre la edición: para eso está «Editar datos».
+- **Color por: Tipo | Estado | Cada una**. Con «Tipo», jefe y administrador cambian el color del tipo desde el propio panel (cambia para todos). Con «Cada una», cada liberación visible lleva un color distinto de una paleta fija que cada persona puede cambiar para sí; pensado para comparar pocas de capas distintas en la sección.
+- **Diseño del proyecto (Civil 3D)**: las superficies de diseño de las secciones van en un bloque aparte, con ese nombre y el rótulo «para todo gabinete». En un frente sin superficies de diseño ya no se ofrece un diálogo vacío: una línea lo explica.
+- **Arreglos**: con «Todas», la planta real ya no marca cruces entre capas distintas (solo entre liberaciones del mismo tipo y capa); el recuento del frente se actualiza; la lista de abajo tiene buscador y «Ver más»; el desplegable de capa dice el tipo («Geotextil · Capa 8»); «Ocultar capas» pasa a «Ocultar panel lateral».
+- Pruebas: `prueba65` (81 revisiones). Las pruebas 8, 38, 41 y 64 se adaptaron al panel nuevo.
+
 ## Versión 1.47.0: «Validado por CQA», exportar con filtros y Dashboard, y colores por tipo
 
 Cambio mediano, con **reglas de Firebase nuevas** (publicadas el 21/11/2026 antes que la app).

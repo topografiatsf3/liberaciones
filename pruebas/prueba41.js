@@ -90,9 +90,9 @@ const ir = async (p, v) => { await p.click(`#nav [data-v="${v}"]`); await p.wait
   await p.waitForFunction(() => window.__fakeStore()['secciones/pp-oeste'], null, { timeout: 15000 });
   ok(await p.$$eval('.pside .capf select', x => x.every(s => s.getBoundingClientRect().width > 200)), 'Modelo 2D: los filtros de la lista de capas se leen completos');
   await p.click('[data-full]'); await p.waitForTimeout(500);
-  ok(!!(await p.$('[data-lat]')), 'pantalla completa: botón «Ocultar capas»');
+  ok(!!(await p.$('[data-lat]')), 'pantalla completa: botón «Ocultar panel lateral»');
   await p.click('[data-lat]'); await p.waitForTimeout(400);
-  ok(await p.$eval('.pside', s => getComputedStyle(s).display === 'none') && (await p.textContent('[data-lat]')) === 'Mostrar capas', 'oculta la columna izquierda y el modelo usa todo el ancho');
+  ok(await p.$eval('.pside', s => getComputedStyle(s).display === 'none') && (await p.textContent('[data-lat]')) === 'Mostrar panel lateral', 'oculta la columna izquierda y el modelo usa todo el ancho');
   await p.mouse.move(900, 500); await p.keyboard.press('c'); await p.waitForTimeout(400);
   ok(await p.$eval('.pside', s => getComputedStyle(s).display !== 'none'), 'la tecla C la vuelve a mostrar');
   await p.screenshot({ path: OUT + '/03-modelo-completa.png' });

@@ -1517,6 +1517,77 @@ body:has(.cap-bulk.flota.on) .toast{bottom:calc(var(--nav-h) + 24px + var(--bulk
   .cmdk-i:not(.cmd) .pk{grid-column:2;grid-row:1;justify-self:end}
 }
 .pl-top .chip,.prot-e .chip{max-width:100%;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
+/* ---------- Modelo 2D: panel «Liberaciones (XML)» (la leyenda es el control), vista combinada y resaltado ---------- */
+.mxml{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 8px;padding:6px 8px}
+.mxml-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.mxml-t{display:inline-flex;align-items:center;gap:8px;border:0;background:none;font:inherit;color:var(--ink);padding:0 6px 0 2px;min-height:36px;border-radius:8px;cursor:pointer}
+.mxml-t:hover{background:var(--surface-2)}
+.mxml-t>b{font-family:var(--f-disp);font-size:14px}
+.mxml-t{flex-wrap:wrap;row-gap:0;text-align:left}.mxml-t>*{white-space:nowrap}
+.mxml-n{font-size:13px;color:var(--muted);font-weight:600}.mxml-n b{color:var(--ink)}
+.mxml-v{font-size:12.5px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.mxml-h .mini{min-height:32px;padding:0 10px}
+.mxq{flex:1 1 150px;max-width:260px;min-width:120px;min-height:32px;font-size:13px;padding:4px 10px;margin-left:auto}
+.mxml-yo,.mleg-yo{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:2px 9px;white-space:nowrap}
+.mxq-no{margin-left:auto}
+.mxml-b{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;max-height:300px;overflow:auto;margin-top:6px;overscroll-behavior:contain}
+.mxml-b:not(:has(.mxt.ab)){max-height:none}
+.mxt{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.mxt.ab{flex:1 1 100%}
+.mxr{display:flex;align-items:center;gap:2px;min-height:34px;padding:0 2px}
+.mxh{padding:0 0 4px 20px;border-top:1px solid var(--line)}
+.mxcap+.mxcap{border-top:1px dashed var(--line)}
+.mxn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);min-height:32px;padding:0 6px;border-radius:6px;cursor:pointer;text-align:left}
+.mxn:hover{background:var(--surface-2)}
+.mxn small{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.mxf{display:inline-block;width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+[aria-expanded="true"]>.mxf{transform:rotate(90deg)}
+.mxo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:none;border-radius:6px;color:var(--ink);cursor:pointer;flex:none}
+.mxo:hover{background:var(--surface-2)}
+.mxo.off{color:var(--muted)}
+.mxc{flex:none;width:28px;height:24px;border:1px solid var(--line);border-radius:6px;padding:1px;background:var(--surface);cursor:pointer;margin:0 2px}
+.mxc-f{display:inline-block;width:14px;height:14px;border-radius:4px;padding:0;cursor:help;border-color:rgba(17,28,25,.3)}
+.mxc-v{visibility:hidden}
+.mxl{border-radius:6px}
+.mxl .mxsel{flex:1;min-width:0;flex-wrap:wrap;row-gap:0}
+.mxl .mxsel .st{font-size:12px;padding:1px 8px 1px 6px}
+.mxpk{font-size:12px;color:var(--muted);font-weight:500}
+.mxl.off .mxsel{color:var(--muted)}.mxl.off .mxsel .st{opacity:.6}
+.mxl.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.mxs,.mxe{min-height:28px!important;padding:0 8px;font-size:12px;flex:none}
+.mxe{min-width:32px}
+.mxav{margin:6px 2px 0;font-size:12.5px;font-weight:700;color:var(--ob);background:var(--ob-bg);border-radius:8px;padding:6px 10px}
+.mxnota{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+.mcomb{align-items:center}.mcomb .mini{min-height:32px}
+/* La barra de la resaltada flota sobre la planta (no la empuja hacia abajo al resaltar) */
+.mplw{position:relative}
+.mrsel{position:absolute;z-index:4;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--accent);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 2px 10px rgba(17,28,25,.12);border-radius:10px;padding:6px 10px}
+.mrsel[hidden]{display:none}
+/* Arrastrar o usar la rueda sobre la barra sigue moviendo la planta; solo sus botones se tocan */
+.mrsel{pointer-events:none}.mrsel button{pointer-events:auto}
+.mrsel-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;flex:1 1 260px}
+.mrsel-a{font-weight:700;color:var(--ob)}
+.mrsel-b{display:flex;flex-wrap:wrap;gap:6px}.mrsel-b .mini{min-height:32px}
+.con-sel [data-sid]:not(.rsel),.con-sel .rlab,.con-sel path[fill="url(#hCru)"]{opacity:.18;transition:opacity .15s}
+#mReal .rlib.rsel{stroke:var(--ink);stroke-width:2.6px;fill-opacity:1}
+.msup.rsel>*{stroke:var(--ink);stroke-width:2.4px;fill-opacity:.95}
+#sSvg .mcut.rsel{stroke-width:5.5px}
+.mleg .mleg-h.mleg-l{margin-top:8px}
+.mleg-n{flex:1 1 100%;font-weight:600;font-size:12.5px;color:var(--muted)}
+.mlis-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.mlis-h h2{margin:0;margin-right:auto}
+.mlis-h input{max-width:260px;min-height:34px;font-size:13px}
+.mtab td.mted{text-align:right;vertical-align:middle}.mtab td.mted .mini{min-height:30px;font-size:12.5px}
+.mlis-mas{margin-top:8px}
+@media (max-width:1023px){
+  .mxml-t,.mxo,.mxn{min-height:44px}.mxo{width:44px;height:44px}
+  .mxr{min-height:44px}.mxc{width:40px;height:36px}
+  .mxs,.mxe{min-height:44px!important;min-width:44px}
+  .mxml-yo{margin-left:0}
+  .mxml-b{max-height:60vh}
+  .mxh{padding-left:8px}
+}
+/* En el celular la planta es baja: la barra de la resaltada va encima de ella, no sobre ella */
+@media (max-width:759px){.mrsel{position:static;margin:0 0 6px;box-shadow:none;pointer-events:auto}}
 @media (max-width:620px){
   .pfila{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto}
   .pfila .st{white-space:normal;min-width:0}
@@ -2112,7 +2183,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.47.0";
+const VERSION_APP = "1.48.0";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -3592,6 +3663,8 @@ async function irSuperficies(r) {
     const a = MOD.res[x.subId]?.[x.supId], est = MOD.secc[x.subId]?.est || [];
     P.subId = x.subId; ls.set("lib.panelSub", x.subId);
     P.mGrupo = a ? grupoDe(a[2], a[3]) : grupoDe(r.tipoId, normCapa(capaDe(r), x.subId, r.tipoId)); P.mInicial = x.subId; guardarCapaSub(x.subId, P.mGrupo);
+    // Se abre en su capa: la vista combinada de ese frente se deja
+    P.mVerSub = x.subId; P.mVer = null; guardarVer();
     P.mSel = x.supId; P.mVB = null; P.mZoom = 1;
     P.mSta = a && a[4] != null ? est.find(s => s >= a[4] - 0.05 && s <= a[5] + 0.05) ?? null : null;
   }
@@ -6097,7 +6170,7 @@ function prevSuperficies(nuevas, subId) {
   dialogo(nuevas.length === 1 ? "Subir superficie de liberación" : `Subir ${nuevas.length} superficies`, `<datalist id="dlModCapa">${[...capasDe].sort(natural).map(c => `<option value="${esc(c)}">`).join("")}</datalist>${filas}`, o => {
     const lst = nuevas.map((x, i) => { const codigo = (o["k" + i] || "").toUpperCase(); return { ...x, codigo, tipoId: o["t" + i] || "", capa: normCapa(o["c" + i] || "", subId, o["t" + i] || "") }; });
     if (lst.length) { ls.set("lib.modTipo", lst[lst.length - 1].tipoId); ls.set("lib.modCapa", lst[lst.length - 1].capa); }
-    guardarSuperficies(lst, subId).then(() => { const g = lst[0]; S.panel.mGrupo = grupoDe(g.tipoId, g.capa); S.panel.mSel = g.id; const sta = g.pk0 == null ? null : (MOD.secc[subId]?.est || []).find(s => s >= g.pk0 - 0.05 && s <= g.pk1 + 0.05); if (sta != null) S.panel.mSta = sta; S.panel.mVB = null; dibujarModelo(); });
+    guardarSuperficies(lst, subId).then(ok => { if (!ok) return; const g = lst[0], P = S.panel; if (P.mVer && P.subId === subId) { lst.forEach(x => P.mVer.add(x.id)); guardarVer(); } else P.mGrupo = grupoDe(g.tipoId, g.capa); P.mSel = g.id; const sta = g.pk0 == null ? null : (MOD.secc[subId]?.est || []).find(s => s >= g.pk0 - 0.05 && s <= g.pk1 + 0.05); if (sta != null) S.panel.mSta = sta; S.panel.mVB = null; dibujarModelo(); });
   }, nuevas.length === 1 ? "Guardar superficie" : `Guardar ${nuevas.length}`, { ancho: true, sinFoco: true });
 }
 async function guardarSuperficies(lst, subId, msg) {
@@ -6203,10 +6276,10 @@ async function renombrarCapaYa(subId, tipoId, viejo, nuevo) {
   } catch (e) { console.error(e); toast("La capa se renombró, pero no se pudieron pasar sus registros o superficies: " + errGuardar(e), "bad"); }
 }
 async function quitarSuperficie(x) {
-  if (!await confirmar("Quitar superficie", `Se quita <b>${esc(x.nombre)}</b> del modelo. El registro de la liberación no cambia.`, "Quitar", true)) return false;
+  if (!await confirmar("Quitar del modelo", `Se quita el XML <b>${esc(x.nombre)}</b> del modelo. El registro de la liberación no cambia.`, "Quitar", true)) return false;
   try {
     const b = writeBatch(db); b.delete(doc(db, "superficies", x.id)); b.set(doc(db, "superficiesRes", x.subId), { r: { [x.id]: deleteField() } }, { merge: true }); await b.commit();
-    delete MOD.res[x.subId]?.[x.id]; MOD.sup[x.subId]?.delete(x.id); if (S.panel.mSel === x.id) S.panel.mSel = ""; toast("Superficie quitada"); dibujarModelo(); return true;
+    delete MOD.res[x.subId]?.[x.id]; MOD.sup[x.subId]?.delete(x.id); if (S.panel.mSel === x.id) S.panel.mSel = ""; if (S.panel.mVer?.delete(x.id)) guardarVer(); toast("Liberación quitada del modelo"); dibujarModelo(); return true;
   } catch (e) { toast("No se pudo quitar: " + errGuardar(e), "bad"); return false; }
 }
 function editarSuperficie(id) {
@@ -6214,10 +6287,10 @@ function editarSuperficie(id) {
   const x = { ...supDeRes(id, a), subId, ...(MOD.sup[subId]?.get(id) || {}) }, r = registroDe(x.codigo);
   const tipos = S.listas.tipos.filter(t => t.enGrafico);
   const capas = new Set(Object.values(MOD.res[subId] || {}).map(v => v[3]).filter(Boolean));
-  const dlg = dialogo("Liberación en el modelo", `<dl class="kv" style="margin:0 0 10px"><dt>Superficie</dt><dd>${esc(x.nombre)}</dd><dt>Tramo</dt><dd class="mono">${esc(rangoPk(x.pk0, x.pk1))} · desfase ${fmtOff(x.oMin)} a ${fmtOff(x.oMax)}</dd><dt>Cota</dt><dd class="mono">${x.zMin != null ? `${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · media ` : ""}${x.zMed.toFixed(2)}</dd>${x.supRef ? `<dt>Contra diseño</dt><dd class="mono">Δz ${fmtDz(x.dzMed)}${x.dzMin != null ? ` (${fmtDz(x.dzMin)} a ${fmtDz(x.dzMax)})` : ""} · ${esc(x.supRef)}</dd>` : ""}<dt>Área</dt><dd class="mono">${Math.round(x.area || 0).toLocaleString("es-PE")} m²</dd><dt>Registro</dt><dd>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : "Sin registro enlazado"}</dd>${x.archivo ? `<dt>Archivo</dt><dd>${esc(x.archivo)}</dd>` : ""}${x.editadoPor ? `<dt>Subido por</dt><dd>${esc(x.editadoPor)}</dd>` : ""}</dl>
+  const dlg = dialogo("Liberación en el modelo", `<dl class="kv" style="margin:0 0 10px"><dt>Nombre en el XML</dt><dd>${esc(x.nombre)}</dd><dt>PK</dt><dd class="mono">${esc(rangoPk(x.pk0, x.pk1))} · desfase ${fmtOff(x.oMin)} a ${fmtOff(x.oMax)}</dd><dt>Cota</dt><dd class="mono">${x.zMin != null ? `${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · media ` : ""}${x.zMed.toFixed(2)}</dd>${x.supRef ? `<dt>Contra diseño</dt><dd class="mono">Δz ${fmtDz(x.dzMed)}${x.dzMin != null ? ` (${fmtDz(x.dzMin)} a ${fmtDz(x.dzMax)})` : ""} · ${esc(x.supRef)}</dd>` : ""}<dt>Área</dt><dd class="mono">${Math.round(x.area || 0).toLocaleString("es-PE")} m²</dd><dt>Registro</dt><dd>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : "Sin registro enlazado"}</dd>${x.archivo ? `<dt>Archivo</dt><dd>${esc(x.archivo)}</dd>` : ""}${x.editadoPor ? `<dt>Subido por</dt><dd>${esc(x.editadoPor)}</dd>` : ""}</dl>
     <datalist id="dlModCapa2">${[...capas].sort(natural).map(c => `<option value="${esc(c)}">`).join("")}</datalist>
     <div class="grid g3"><div class="f"><label for="eK">Código</label><input id="eK" name="k" class="mono" value="${esc(x.codigo)}"></div><div class="f"><label for="eT">Tipo</label><select id="eT" name="t"><option value="">Sin tipo</option>${tipos.map(y => `<option value="${esc(y.id)}" ${y.id === x.tipoId ? "selected" : ""}>${esc(y.nombre)}</option>`).join("")}</select></div><div class="f"><label for="eC">Capa</label><input id="eC" name="c" value="${esc(x.capa)}" list="dlModCapa2" autocomplete="off"></div></div>
-    <div class="actions" style="margin:10px 0 0;flex-wrap:wrap">${r ? '<button type="button" class="btn sec" id="eFicha">Ver registro</button>' : ""}<button type="button" class="btn warn" id="eQuitar">Quitar superficie</button></div>`,
+    <div class="actions" style="margin:10px 0 0;flex-wrap:wrap">${r ? '<button type="button" class="btn sec" id="eFicha">Ver registro</button>' : ""}<button type="button" class="btn warn" id="eQuitar">Quitar del modelo</button></div>`,
     o => {
       const codigo = (o.k || "").toUpperCase(), tipoId = o.t || "", capa = normCapa(o.c || "", subId, tipoId);
       if (codigo === x.codigo && tipoId === x.tipoId && capa === x.capa) return;
@@ -6225,7 +6298,8 @@ function editarSuperficie(id) {
       const b = writeBatch(db); b.update(doc(db, "superficies", id), d); b.set(doc(db, "superficiesRes", subId), { r: { [id]: supCompacto({ ...x, ...d }) } }, { merge: true });
       b.commit().then(() => toast("Guardado")).catch(e => toast("No se guardó: " + errGuardar(e), "bad"));
       MOD.res[subId][id] = supCompacto({ ...x, ...d }); const m = MOD.sup[subId]?.get(id); if (m) Object.assign(m, d, { _v: d.v });
-      S.panel.mGrupo = d.grupo; dibujarModelo();
+      // Con una capa se sigue a la liberación a su capa nueva; la vista combinada no cambia (la liberación sigue en ella)
+      if (!S.panel.mVer) S.panel.mGrupo = d.grupo; dibujarModelo();
     }, "Guardar", { ancho: true, sinFoco: true });
   dlg.querySelector("#eFicha")?.addEventListener("click", () => { dlg.cerrar(true); abrirFichaId(r.id); });
   dlg.querySelector("#eQuitar").addEventListener("click", async () => { dlg.cerrar(true); await quitarSuperficie(x); });
@@ -6304,7 +6378,7 @@ async function subirBase(file, xml) {
     const g = grupoDe(tipoId, capa), previa = MOD.bases[subId]?.get(g), id = idSup(subId, "base-" + g);
     const datosBase = { subId, grupo: g, tipoId, capa, nombre: file.name, area: Math.round(area * 10) / 10, anillos: an.map(r => r.map(p => r2(p[0]) + "," + r2(p[1])).join(" ")), v: (previa?.v || 0) + 1, ...sello() };
     (MOD.bases[subId] ||= new Map()).set(g, { id, ...datosBase, anillos: an });
-    P.mGrupo = g; P.mModo = "real"; P.mSel = ""; P.mVB = null; dibujarModelo();
+    salirVer(); P.mGrupo = g; P.mModo = "real"; P.mSel = ""; P.mVB = null; dibujarModelo();
     escribir(setDoc(doc(db, "bases", id), datosBase), `Base de ${nomGrupo(g)} guardada`, "No se guardó la base: ");
   }, "Guardar base", { sinFoco: !!c0 });
   const selT = d.querySelector("#dBTipo"), inp = d.querySelector("#dBCapa"), prev = d.querySelector("#dBPrev"), ok = d.querySelector("[type=submit]");
@@ -6383,10 +6457,10 @@ function dibujarPlantaReal() {
   const subId = P.subId, eje = puntosEje(subId), mod = MOD.secc[subId], mapa = MOD.sup[subId] || new Map();
   const { vis } = supsGrupo();
   const libs = vis.map(x => ({ x, b: mapa.get(x.id)?.bordeEN })).filter(o => o.b && o.b.length > 2);
-  const base = P.mGrupo ? MOD.bases[subId]?.get(P.mGrupo) : null, an = base?.anillos || [];
+  const gT = gTrab(), base = gT ? MOD.bases[subId]?.get(gT) : null, an = base?.anillos || [];
   const pts = [...an.flat(), ...libs.flatMap(o => o.b)];
   let marcasPk = null;
-  if (!pts.length) { box.innerHTML = `<div class="empty" style="padding:28px 16px"><b>${P.mGrupo ? "Esta capa aún no tiene base ni liberaciones" : "Aún no hay superficies con contorno"}</b>${P.mGrupo ? "Sube su XML base (opcional) y los XML de cada liberación." : "Elige una capa o sube los XML de las liberaciones."}</div>`; return; }
+  if (!pts.length) { box.innerHTML = `<div class="empty" style="padding:28px 16px"><b>${P.mVer ? "No hay liberaciones visibles con contorno" : gT ? "Esta capa aún no tiene base ni liberaciones" : "Aún no hay liberaciones con contorno"}</b>${P.mVer ? "Muéstralas con el ojo en «Liberaciones (XML)»." : gT ? "Sube su XML base (opcional) y los XML de cada liberación." : "Elige una capa o sube los XML de las liberaciones."}</div>`; return; }
   const rot = rotacion(pts, eje);
   // El tramo de eje que acompaña a la capa también entra en el encuadre
   const ejeV = []; if (eje && rot.sRango) { const [a, b] = rot.sRango; for (let i = 0; i <= 20; i++) ejeV.push(enDeSO(eje, a + (b - a) * i / 20, 0)); }
@@ -6410,13 +6484,14 @@ function dibujarPlantaReal() {
     out.push(`<path d="${dBase}" fill="url(#hFal)" fill-rule="evenodd" stroke="${TOK.faltaBorde}" stroke-width="1.6" ${ve}/>`);
   }
   // Liberaciones: dentro del borde con el color de su estado; fuera, rayadas en ámbar
-  const cuerpo = libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="${rellenoMod(o.x)}" fill-opacity="${P.mSel === o.x.id ? 1 : .92}" stroke="${P.mSel === o.x.id ? TOK.ink : "#fff"}" stroke-width="${P.mSel === o.x.id ? 2.4 : 1}" ${ve}><title>${esc(o.x.codigo || o.x.nombre)} · ${fmtM2(o.x.area)}${tituloMod(o.x)}</title></path>`).join("");
+  // La resaltada se marca después con clases (aplicarResaltado), sin volver a dibujar
+  const cuerpo = libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="${rellenoMod(o.x)}" fill-opacity="0.92" stroke="#fff" stroke-width="1" ${ve}><title>${esc(o.x.codigo || o.x.nombre)} · ${fmtM2(o.x.area)}${tituloMod(o.x)}</title></path>`).join("");
   if (an.length) out.push(`<g clip-path="url(#cBase)">${cuerpo}</g><g mask="url(#mFue)">${libs.map(o => `<path class="rlib" data-sid="${esc(o.x.id)}" d="${pth(o.b)}" fill="url(#hFue)" stroke="${TOK.fueraBorde}" stroke-width="1" stroke-dasharray="4 3" ${ve}/>`).join("")}</g>`);
   else out.push(cuerpo);
-  // Cruces entre liberaciones de la misma capa
+  // Cruces solo entre liberaciones del mismo tipo y capa (con «Todas», dos capas distintas se superponen sin cruzarse); en la vista combinada no hay
   const bb = libs.map(o => { const t = o.b.map(rot.f); return [mm(t.map(q => q[0])), mm(t.map(q => q[1]))]; });
-  for (let i = 0; i < libs.length; i++) for (let j = i + 1; j < libs.length; j++) {
-    const a = bb[i], b = bb[j]; if (a[0][1] < b[0][0] || b[0][1] < a[0][0] || a[1][1] < b[1][0] || b[1][1] < a[1][0]) continue;
+  if (!P.mVer) for (let i = 0; i < libs.length; i++) for (let j = i + 1; j < libs.length; j++) {
+    if (libs[i].x.grupo !== libs[j].x.grupo) continue; const a = bb[i], b = bb[j]; if (a[0][1] < b[0][0] || b[0][1] < a[0][0] || a[1][1] < b[1][0] || b[1][1] < a[1][0]) continue;
     defs.push(`<clipPath id="cL${i}_${j}"><path d="${pth(libs[i].b)}"/></clipPath>`);
     out.push(`<path d="${pth(libs[j].b)}" fill="url(#hCru)" clip-path="url(#cL${i}_${j})" pointer-events="none"/>`);
   }
@@ -6446,7 +6521,7 @@ function dibujarPlantaReal() {
     <svg class="norte" viewBox="-20 -20 40 46" aria-label="Norte"><g transform="rotate(${(Math.atan2(nx / nl, -ny / nl) * 180 / Math.PI).toFixed(1)})"><path d="M0,-15 L6,6 L0,2 L-6,6Z" fill="${TOK.ink}"/></g><text x="0" y="22" text-anchor="middle">N</text></svg>
     <div class="mcoord" id="mCoord" hidden></div>`;
   box._t = { W, H, rot, X, Y, k, ex, ox, oy, x0, y0, marcasPk, fPk: 0 };
-  ajustarTextos();
+  ajustarTextos(); aplicarResaltado();
   const svg = $("#mReal"), pr = eje ? proyector(eje) : null;
   // Rueda del ratón: acerca o aleja sin deformar, dejando fijo el punto que está bajo el cursor
   let rafZ = 0;
@@ -6482,7 +6557,8 @@ function dibujarPlantaReal() {
     const lib = e.target.closest(".rlib");
     // Doble clic fuera de las liberaciones: ver todo (se cuenta a mano porque el primer clic vuelve a dibujar la planta)
     if (!lib) { const u = box._uc, ah = performance.now(); box._uc = { t: ah, x: e.clientX, y: e.clientY }; if (u && ah - u.t < 400 && Math.hypot(e.clientX - u.x, e.clientY - u.y) < 8) { box._uc = null; zoomReal(0); return; } }
-    if (lib) { const id = lib.dataset.sid; if (P.mSel === id) { editarSuperficie(id); return; } P.mSel = id; const x = vis.find(v => v.id === id); if (mod && x && x.pk0 != null) { const dentro = mod.est.filter(t => t >= x.pk0 - 0.05 && t <= x.pk1 + 0.05); P.mSta = dentro.length ? dentro[0] : mod.est[idxCerca(mod, (x.pk0 + x.pk1) / 2)]; } dibujarModelo(); return; }
+    // Tocar una liberación la resalta y lleva a su sección (otra vez no abre sus datos: para eso está «Editar datos»)
+    if (lib) { const id = lib.dataset.sid; P.mSel = id; const x = vis.find(v => v.id === id); if (mod && x && x.pk0 != null) { const dentro = mod.est.filter(t => t >= x.pk0 - 0.05 && t <= x.pk1 + 0.05); P.mSta = dentro.length ? dentro[0] : mod.est[idxCerca(mod, (x.pk0 + x.pk1) / 2)]; } dibujarModelo(); return; }
     if (eje && mod) {
       const r = svg.getBoundingClientRect(), v = P.mVB || [0, 0, W, H], sx = v[0] + (e.clientX - r.left) * v[2] / r.width, sy = v[1] + (e.clientY - r.top) * v[3] / r.height;
       const E = rot.inv((sx - ox) / k + x0, (sy - oy) / (k * ex) + y0), q = proyector(eje)(E[0], E[1]);
@@ -6530,8 +6606,8 @@ function pintarCapasLista() {
       <select id="cfT" aria-label="Tipo"><option value="">Todos los tipos</option>${tipos.map(t => `<option value="${esc(t || "~")}" ${F.t === (t || "~") ? "selected" : ""}>${esc(t ? nom(L.tipo(t)) : "Sin tipo")}</option>`).join("")}</select>
       <select id="cfE" aria-label="Mostrar">${[["", "Todas"], ["incompletas", "Por completar"], ["completas", "Completas"], ["conbase", "Con base"], ["sinbase", "Sin base"], ["avisos", "Con cruces o fuera de base"], ["sinliberar", "Sin liberaciones"]].map(([v, t]) => `<option value="${v}" ${F.e === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <select id="cfO" aria-label="Ordenar">${[["nombre", "Ordenar: capa"], ["pmas", "Mayor avance"], ["pmenos", "Menor avance"], ["falta", "Más m² por liberar"], ["reciente", "Subida más reciente"]].map(([v, t]) => `<option value="${v}" ${F.o === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-    <div class="capr">${vis.length ? vis.map(f => `<button type="button" class="capi ${f.g === P.mGrupo ? "on" : ""}" data-capg="${esc(f.g)}">
-      <span class="capn"><b>${esc(f.c || nom(L.tipo(f.t)) || "Sin capa")}</b><small>${esc(f.c ? nom(L.tipo(f.t)) : "")}${f.n ? ` · ${f.n} ${f.n === 1 ? "tramo" : "tramos"}` : " · sin liberaciones"}</small></span>
+    <div class="capr">${vis.length ? vis.map(f => `<button type="button" class="capi ${f.g === P.mGrupo && !P.mVer ? "on" : ""}" data-capg="${esc(f.g)}">
+      <span class="capn"><b>${esc(f.c || nom(L.tipo(f.t)) || "Sin capa")}</b><small>${esc(f.c ? nom(L.tipo(f.t)) : "")}${f.n ? ` · ${f.n} ${f.n === 1 ? "liberación" : "liberaciones"}` : " · sin liberaciones"}</small></span>
       <span class="capv">${f.pct != null ? `<b>${fmtPct(f.pct)}</b>` : f.n ? `<b class="muted">${fmtM2(f.lib)}</b>` : ""}<small>${f.base ? (f.pct != null ? `faltan ${fmtM2(f.falta)}` : "") : "sin base"}</small></span>
       <span class="capb"><i style="width:${f.pct != null ? (f.pct * 100).toFixed(1) : 0}%"></i></span>
       ${f.cruce > 0.5 || f.fuera > 0.5 ? `<span class="capw">${f.cruce > 0.5 ? `cruces ${fmtM2(f.cruce)}` : ""}${f.cruce > 0.5 && f.fuera > 0.5 ? " · " : ""}${f.fuera > 0.5 ? `fuera ${fmtM2(f.fuera)}` : ""}</span>` : ""}
@@ -6541,7 +6617,7 @@ function pintarCapasLista() {
   $("#cfT").addEventListener("change", e => { F.t = e.target.value; guardarFiltro(); dibujarCapasLista(); });
   $("#cfE").addEventListener("change", e => { F.e = e.target.value; guardarFiltro(); dibujarCapasLista(); });
   $("#cfO").addEventListener("change", e => { F.o = e.target.value; guardarFiltro(); dibujarCapasLista(); });
-  box.querySelector(".capr").addEventListener("click", e => { const b = e.target.closest("[data-capg]"); if (!b) return; P.mGrupo = b.dataset.capg; guardarCapaSub(P.subId, P.mGrupo); P.mModo = "real"; ls.set("lib.mModo", "real"); P.mSel = ""; P.mVB = null; irPrimera(); dibujarModelo(); if (!enPC()) $("#mBody")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  box.querySelector(".capr").addEventListener("click", e => { const b = e.target.closest("[data-capg]"); if (!b) return; salirVer(); P.mGrupo = b.dataset.capg; guardarCapaSub(P.subId, P.mGrupo); P.mModo = "real"; ls.set("lib.mModo", "real"); P.mSel = ""; P.mVB = null; irPrimera(); dibujarModelo(); if (!enPC()) $("#mBody")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
 }
 
 /* --- Modelo 2D: pantalla (planta, sección, superficies de diseño y su lista) --- */
@@ -6563,21 +6639,21 @@ function pintarModelo() {
   const grupos = opcionesSubs(P.subId);
   $("#view").innerHTML = `<div id="mRoot">
   <h1 class="view-title">Panel</h1>
-  <p class="lead" ${innerWidth < CORTE_CELULAR ? "hidden" : ""}>Modelo 2D del frente para gabinete: el diseño de Civil 3D con las superficies de cada liberación encima.</p>
+  <p class="lead" ${innerWidth < CORTE_CELULAR ? "hidden" : ""}>Modelo 2D del frente para gabinete: el diseño de Civil 3D con los XML de cada liberación encima.</p>
   ${enPC() ? '<div class="pgrid"><aside class="pside">' : ""}<div class="card filters"><div class="f wide"><label for="pSub">Frente</label><select id="pSub">${grupos}</select></div>
     <div class="f wide"><label for="mGrupo">Capa</label><select id="mGrupo"></select></div></div>${enPC() ? '<div id="mCapas"></div></aside><div class="pmain">' : ""}
   <div class="card chartbox">
     <div class="chart-h">
       <div class="tabs" style="margin:0" role="group" aria-label="Vista">${tabsPanel()}</div>
-      <div class="pl-ctl">${enPC() && P.mFull ? `<button type="button" class="mini" data-lat aria-pressed="${!P.mSinLat}" title="Muestra u oculta el frente, la capa y la lista de capas (tecla C)">${P.mSinLat ? "Mostrar capas" : "Ocultar capas"}</button>` : ""}${enPC() ? `<button type="button" class="mini" data-full aria-pressed="${!!P.mFull}" title="Tecla F">${P.mFull ? "Salir de pantalla completa" : "Pantalla completa"}</button>` : ""}<label class="mini eje"><input type="file" id="mFile" accept=".xml" multiple hidden>Subir XML</label><input type="file" id="mBaseFile" accept=".xml" hidden></div>
+      <div class="pl-ctl">${enPC() && P.mFull ? `<button type="button" class="mini" data-lat aria-pressed="${!P.mSinLat}" title="Muestra u oculta la columna de la izquierda: frente, capa y lista de capas (tecla C)">${P.mSinLat ? "Mostrar panel lateral" : "Ocultar panel lateral"}</button>` : ""}${enPC() ? `<button type="button" class="mini" data-full aria-pressed="${!!P.mFull}" title="Tecla F">${P.mFull ? "Salir de pantalla completa" : "Pantalla completa"}</button>` : ""}<label class="mini eje"><input type="file" id="mFile" accept=".xml" multiple hidden>Subir XML</label><input type="file" id="mBaseFile" accept=".xml" hidden></div>
     </div>
     <div id="mBody"><div class="empty"><b>Cargando modelo…</b></div></div>
   </div>
   ${enPC() ? "" : '<div id="mCapas"></div>'}
   <div id="mLista"></div>${enPC() ? "</div></div>" : ""}</div>`;
-  const irFrente = id => { P.subId = id; P.mGrupo = ""; P.mInicial = ""; P.mSel = ""; P.mSta = null; P.mZoom = 1; P.sV = null; P.sMed = null; ls.set("lib.panelSub", P.subId); suscribirPanel(estDeSub(P.subId).id); pintarPanel(); };
+  const irFrente = id => { P.subId = id; P.mGrupo = ""; P.mInicial = ""; P.mSel = ""; P.mSta = null; P.mZoom = 1; P.sV = null; P.sMed = null; P.mVerSub = ""; P.mXq = ""; P.mLq = ""; P.mLver = 0; P.mXab = null; ls.set("lib.panelSub", P.subId); suscribirPanel(estDeSub(P.subId).id); pintarPanel(); };
   $("#pSub").addEventListener("change", e => irFrente(e.target.value));
-  $("#mGrupo").addEventListener("change", e => { P.mGrupo = e.target.value; guardarCapaSub(P.subId, P.mGrupo); P.mSel = ""; P.mVB = null; P.sV = null; irPrimera(); dibujarModelo(); centrarSta(); });
+  $("#mGrupo").addEventListener("change", e => { salirVer(); P.mGrupo = e.target.value; guardarCapaSub(P.subId, P.mGrupo); P.mSel = ""; P.mVB = null; P.sV = null; irPrimera(); dibujarModelo(); centrarSta(); });
   suscribirHayModelo(); marcarFrentes();
   $("#mBaseFile").addEventListener("change", async e => { const [f] = await tomarArchivos(e.target); if (f) subirBase(f); });
   $(".chart-h .tabs").addEventListener("click", e => { const b = e.target.closest("[data-vista]"); if (b) { P.vista = b.dataset.vista; ls.set("lib.panelVista", P.vista); pintarPanel(); } });
@@ -6585,9 +6661,12 @@ function pintarModelo() {
   $("#mRoot").addEventListener("click", e => {
     const fr = e.target.closest("[data-irsub]"); if (fr) { irFrente(fr.dataset.irsub); return; }
     if (e.target.closest("[data-vercapas]")) { const c = $("#mCapas .capl"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "start" }); c.classList.add("resalta"); setTimeout(() => c.classList.remove("resalta"), 1400); } return; }
-    const t = e.target.closest("[data-sid]"); if (t && !e.target.closest("#mPlan")) { editarSuperficie(t.dataset.sid); return; }
+    const ed = e.target.closest("[data-sed]"); if (ed) { editarSuperficie(ed.dataset.sed); return; }
+    // Fila de la lista o de la tabla de la sección, o corte en la sección: resaltar (los datos se abren con «Editar datos»)
+    const t = e.target.closest("[data-sid]"); if (t && !e.target.closest("#mPlan")) { const lista = !!t.closest("#mLista"); resaltarLib(t.dataset.sid); if (lista) { const w = $("#mWs"); if (w && w.getBoundingClientRect().bottom < 60) w.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
     if (e.target.closest("#mSec")) return;
-    const cp = e.target.closest("[data-colpor]"); if (cp) { P.mColor = cp.dataset.colpor === "estado" ? "estado" : "tipo"; ls.set("lib.mColor", P.mColor); dibujarModelo(); $(`#mBody [data-colpor="${P.mColor}"]`)?.focus(); return; }
+    if (panelXml(e)) return;
+    const cp = e.target.closest("[data-colpor]"); if (cp) { P.mColor = ["estado", "cada"].includes(cp.dataset.colpor) ? cp.dataset.colpor : "tipo"; ls.set("lib.mColor", P.mColor); dibujarModelo(); $(`#mBody [data-colpor="${P.mColor}"]`)?.focus(); return; }
     const mo = e.target.closest("[data-modo]"); if (mo) { P.mModo = mo.dataset.modo; ls.set("lib.mModo", P.mModo); P.mVB = null; dibujarModelo(); return; }
     if (e.target.closest("[data-full]")) { pantallaCompleta(!P.mFull); return; }
     if (e.target.closest("[data-lat]")) { alternarLateral(); return; }
@@ -6602,8 +6681,38 @@ function pintarModelo() {
     const z = e.target.closest("[data-mz]"); if (z) { P.mZoom = z.dataset.mz === "+" ? Math.min(32, (P.mZoom || 1) * 2) : z.dataset.mz === "-" ? Math.max(1, (P.mZoom || 1) / 2) : 1; dibujarModelo(); centrarSta(); return; }
     const m = e.target.closest("[data-mst]"); if (m) { const mod = MOD.secc[P.subId]; if (!mod) return; const k = idxCerca(mod, P.mSta) + (m.dataset.mst === "+" ? 1 : -1); if (k >= 0 && k < mod.est.length) { P.mSta = mod.est[k]; if ($("#mSta")) $("#mSta").value = k; dibujarSeccion(); if (P.mModo === "real") dibujarPlantaReal(); else centrarSta(); } }
   });
+  // Colores del panel (tipo: para todos, solo jefe o administrador; cada una: solo esta vista) y buscadores del panel y de la lista
+  $("#mRoot").addEventListener("change", e => {
+    const ct = e.target.closest("[data-xct]"); if (ct && puedeAjustes()) { cambiarColorTipo(ct.dataset.xct, ct.value, null, " · cambia para todos"); return; }
+    const cu = e.target.closest("[data-xcu]"); if (cu) { guardarColUna(cu.dataset.xcu, cu.value.toLowerCase()); toast("Color guardado solo en tu vista"); dibujarModelo(); }
+  });
+  $("#mRoot").addEventListener("input", e => {
+    if (e.target.id === "mXq") { P.mXq = e.target.value; pintarXml(); }
+    else if (e.target.id === "mLq") { P.mLq = e.target.value; P.mLver = 0; conFoco("mLq", () => dibujarListaModelo(supsGrupo().vis)); }
+  });
+  // En computadora, pasar el cursor por una fila del panel la resalta de forma pasajera
+  $("#mRoot").addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const r = e.target.closest("#mXml .mxl"); const id = r?.querySelector("[data-xsel]")?.dataset.xsel; if (id && id !== P._hov) { P._hov = id; aplicarResaltado(id); } else if (!r && P._hov) { P._hov = ""; aplicarResaltado(); } });
+  $("#mRoot").addEventListener("pointerleave", () => { if (P._hov) { P._hov = ""; aplicarResaltado(); } });
   cargarModelo(P.subId); suscribirModelo(P.subId);
   dibujarModelo();
+}
+// Clics del panel «Liberaciones (XML)», de la barra de la resaltada y de la lista de abajo
+function panelXml(e) {
+  const P = S.panel, c = s => e.target.closest(s), { todas } = supsGrupo();
+  let b;
+  if ((b = c("[data-xo]"))) { const ids = idsNodo(todas, b.dataset.xo, b.dataset.k); cambiarVer(s => { const todasV = ids.every(id => s.has(id)); ids.forEach(id => todasV ? s.delete(id) : s.add(id)); }); return true; }
+  if ((b = c("[data-xsolo]"))) { const [n, ...k] = b.dataset.xsolo.split(":"), ids = idsNodo(todas, n, k.join(":")); cambiarVer(s => { s.clear(); ids.forEach(id => s.add(id)); }); return true; }
+  if ((b = c("[data-xv]"))) { const on = b.dataset.xv === "1"; cambiarVer(s => { s.clear(); if (on) todas.forEach(x => s.add(x.id)); }); return true; }
+  if ((b = c("[data-xsel]"))) { const id = b.dataset.xsel; if (P.mSel === id) quitarResaltado(); else resaltarLib(id, { mostrar: true }); return true; }
+  if ((b = c("[data-xab]"))) { const k = b.dataset.xab, ab = P.mXab ||= new Set(); ab.has(k) ? ab.delete(k) : ab.add(k); pintarXml(); return true; }
+  if (c("[data-xabre]")) { P.mXabre = !P.mXabre; if (P.mFull) dibujarModelo(); else pintarXml(); return true; }
+  if (c("[data-xvolver]")) { salirVer(); P.mVB = null; dibujarModelo(); return true; }
+  if (c("[data-xauto]")) { const m = ls.get("lib.mColUna", {}) || {}; delete m[P.subId]; ls.set("lib.mColUna", m); P.mColU = {}; dibujarModelo(); return true; }
+  if (c("[data-xx]")) { quitarResaltado(); return true; }
+  if (c("[data-xmos]")) { const id = P.mSel; if (id) cambiarVer(s => s.add(id)); return true; }
+  if (c("[data-xir]")) { const x = todas.find(v => v.id === P.mSel); if (x) irSeccionDe(x); return true; }
+  if (c("[data-lmas]")) { P.mLver = (P.mLver || PAG_LISTA) + PAG_LISTA; dibujarListaModelo(supsGrupo().vis); $("#mLista [data-lmas]")?.focus(); return true; }
+  return false;
 }
 const tabsPanel = () => `<button type="button" data-vista="lista" aria-pressed="${S.panel.vista === "lista"}">Qué falta</button><button type="button" data-vista="perfil" aria-pressed="${S.panel.vista === "perfil"}">Perfil</button><button type="button" data-vista="planta" aria-pressed="${S.panel.vista === "planta"}">Planta</button>${veModelo() ? `<button type="button" data-vista="modelo" aria-pressed="${S.panel.vista === "modelo"}">Modelo 2D</button>` : ""}`;
 function irPrimera() {
@@ -6615,7 +6724,61 @@ function idxCerca(mod, s) { let k = 0, d = Infinity; mod.est.forEach((v, i) => {
 function supsGrupo() {
   const P = S.panel, res = MOD.res[P.subId] || {};
   const todas = Object.entries(res).map(([id, a]) => supDeRes(id, a));
-  return { todas, vis: P.mGrupo ? todas.filter(x => x.grupo === P.mGrupo) : todas };
+  return { todas, vis: P.mVer ? todas.filter(x => P.mVer.has(x.id)) : P.mGrupo ? todas.filter(x => x.grupo === P.mGrupo) : todas };
+}
+/* Vista combinada (solo de quien mira): P.mVer = null deja mandar a la capa elegida (avance, base y cruces); un conjunto de ids
+   dibuja justo esas liberaciones, de cualquier tipo y capa, para compararlas. Se recuerda por frente en este teléfono
+   (hasta VER_FRENTES frentes y VER_TOPE liberaciones por frente; los ids que ya no existen se limpian al dibujar). */
+const VER_FRENTES = 8, VER_TOPE = 600;
+const gTrab = () => S.panel.mVer ? "" : S.panel.mGrupo;
+function cargarVer(subId) { const P = S.panel, a = (ls.get("lib.mVer", {}) || {})[subId]; P.mVerSub = subId; P.mVer = Array.isArray(a) ? new Set(a) : null; }
+function guardarVer() {
+  const P = S.panel, m = ls.get("lib.mVer", {}) || {}; delete m[P.subId];
+  if (P.mVer) m[P.subId] = [...P.mVer].slice(0, VER_TOPE);
+  const ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - VER_FRENTES)).forEach(k => delete m[k]);
+  ls.set("lib.mVer", m);
+}
+// Volver a la capa de trabajo (elegir una capa siempre sale de la vista combinada)
+function salirVer() { const P = S.panel; if (!P.mVer) return; P.mVer = null; guardarVer(); }
+// Ojo, «Solo», «Mostrar todas» y «Ocultar todas»: se parte de lo que se veía
+function cambiarVer(fn) {
+  const P = S.panel; if (!P.mVer) P.mVer = new Set(supsGrupo().vis.map(x => x.id));
+  fn(P.mVer); guardarVer(); P.mVB = null; dibujarModelo();
+}
+const idsNodo = (todas, n, k) => todas.filter(x => n === "l" ? x.id === k : n === "c" ? x.grupo === k : (x.tipoId || "") === k).map(x => x.id);
+/* Resaltar una liberación: se dibuja encima con su color pleno y el resto se atenúa (planta, desarrollada y sección).
+   Desde el panel, una oculta se muestra; desde la sección o las tablas no se cambia lo que se ve (la barra lo explica). */
+function resaltarLib(id, { mostrar = false, sta = false } = {}) {
+  const P = S.panel, x = supsGrupo().todas.find(v => v.id === id); if (!x) return;
+  P.mSel = id;
+  if (mostrar && !supsGrupo().vis.some(v => v.id === id)) { cambiarVer(s => s.add(id)); return; }
+  if (sta) { irSeccionDe(x, false); dibujarModelo(); } else refrescarSel();
+}
+function quitarResaltado() { const P = S.panel; if (!P.mSel) return; P.mSel = ""; refrescarSel(); }
+// Cambiar la resaltada no vuelve a dibujar la planta: panel, sección (la de otra capa toma su color), clases, barra y filas marcadas
+function refrescarSel() {
+  const P = S.panel; if (!$("#mXml") && !$("#mPlan")) return dibujarModelo();
+  conFocoM(() => { const { todas, vis } = supsGrupo(), el = $("#mXml"); if (el) el.outerHTML = htmlXml(todas, vis); });
+  if ($("#mSec")) dibujarSeccion(); else { aplicarResaltado(); pintarBarraSel(); }
+  document.querySelectorAll("#mLista tr[data-sid]").forEach(t => t.classList.toggle("msel", t.dataset.sid === P.mSel));
+}
+// La sección de la liberación más cerca de la que se mira (la primera si no hay ninguna elegida)
+function irSeccionDe(x, dibujar = true) {
+  const P = S.panel, mod = MOD.secc[P.subId], d = MOD.sup[P.subId]?.get(x.id); if (!mod) return;
+  const ests = d?.cortes?.size ? [...d.cortes.keys()] : x.pk0 != null ? mod.est.filter(t => t >= x.pk0 - 0.05 && t <= x.pk1 + 0.05) : [];
+  if (!ests.length) return;
+  const s = P.mSta ?? ests[0]; P.mSta = ests.reduce((a, b) => Math.abs(b - s) < Math.abs(a - s) ? b : a);
+  if (dibujar) { if ($("#mSta")) $("#mSta").value = idxCerca(mod, P.mSta); dibujarSeccion(); if (P.mModo === "real") dibujarPlantaReal(); else { marcarStaPlan(); centrarSta(); } }
+}
+// Sin redibujar: clases sobre lo ya dibujado (también para el resaltado pasajero al pasar el cursor por el panel)
+function aplicarResaltado(id = S.panel.mSel) {
+  document.querySelectorAll("#mPlan > svg:not(.norte), #sSvg").forEach(svg => {
+    const sel = id ? svg.querySelectorAll(`[data-sid="${CSS.escape(id)}"]`) : [];
+    if (!sel.length && !svg.classList.contains("con-sel")) return;
+    svg.classList.toggle("con-sel", sel.length > 0);
+    svg.querySelectorAll(".rsel").forEach(e => e.classList.remove("rsel"));
+    sel.forEach(e => { e.classList.add("rsel"); e.parentNode.appendChild(e); });
+  });
 }
 /* Color de las liberaciones en el Modelo 2D: por tipo (como en Civil 3D, cada estilo con su color) o por estado.
    El tipo guarda su color en listas/tipos (campo «color»); si nadie lo eligió sale de esta paleta fija, según el id del tipo
@@ -6631,46 +6794,90 @@ const colorTipoDef = id => {
   return colDef.m.get(id) || PALETA_TIPOS[hashTipo(id)];
 };
 const colorTipo = id => { if (!id) return TOK.muted; const c = L.tipo(id)?.color; return /^#[0-9a-f]{6}$/i.test(c || "") ? c.toLowerCase() : colorTipoDef(id); };
-const colorPor = () => (S.panel.mColor ??= ls.get("lib.mColor", "tipo")) === "estado" ? "estado" : "tipo";
-const colorMod = x => colorPor() === "estado" ? colorSup(x) : colorTipo(x.tipoId);
-// Con el color del tipo, el estado «Observado» se conserva: rayado en la planta (con el color del tipo) y línea cortada en la sección
+const colorPor = () => { const c = S.panel.mColor ??= ls.get("lib.mColor", "tipo"); return c === "estado" || c === "cada" ? c : "tipo"; };
+const colorMod = x => colorPor() === "estado" ? colorSup(x) : colorPor() === "cada" ? colorUna(x) : colorTipo(x.tipoId);
+/* «Color por: Cada una» (solo de quien mira): cada liberación visible con un color distinto de una paleta segura para daltonismo
+   (Okabe-Ito más dos de Paul Tol; todos pasan de 3:1 sobre el plano). Las que siguen visibles conservan el suyo al mostrar u ocultar otras.
+   El color elegido a mano se guarda en este teléfono: hasta COL_TOPE por frente y VER_FRENTES frentes. */
+const PAL_UNA = ["#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00", "#56b4e9", "#8a6d00", "#4b4b4b", "#882255", "#44aa99"], COL_TOPE = 300;
+const colPropios = () => { const P = S.panel; if (P.mColUSub !== P.subId) { P.mColUSub = P.subId; P.mColU = (ls.get("lib.mColUna", {}) || {})[P.subId] || {}; } return P.mColU; };
+function asignarUna(vis) {
+  const P = S.panel; if (P.mColISub !== P.subId) { P.mColISub = P.subId; P.mColI = new Map(); }
+  const m = P.mColI, ids = new Set(vis.map(x => x.id)); for (const k of [...m.keys()]) if (!ids.has(k)) m.delete(k);
+  const usados = new Set(m.values());
+  vis.slice().sort((a, b) => (a.pk0 ?? 1e12) - (b.pk0 ?? 1e12) || natural(a.codigo || a.nombre, b.codigo || b.nombre)).forEach(x => {
+    if (m.has(x.id)) return; let i = 0; while (usados.has(i) && i < PAL_UNA.length) i++; if (i >= PAL_UNA.length) i = m.size % PAL_UNA.length; m.set(x.id, i); usados.add(i);
+  });
+}
+const colorUna = x => colPropios()[x.id] || PAL_UNA[S.panel.mColI?.get(x.id) ?? 0];
+function guardarColUna(id, c) {
+  const P = S.panel, m = ls.get("lib.mColUna", {}) || {}, mio = { ...colPropios() }; delete mio[id]; if (c) mio[id] = c;
+  const ks = Object.keys(mio); ks.slice(0, Math.max(0, ks.length - COL_TOPE)).forEach(k => delete mio[k]);
+  delete m[P.subId]; if (Object.keys(mio).length) m[P.subId] = mio;
+  const fs = Object.keys(m); fs.slice(0, Math.max(0, fs.length - VER_FRENTES)).forEach(k => delete m[k]);
+  ls.set("lib.mColUna", m); P.mColU = mio;
+}
+// Con el color del tipo o de cada una, el estado «Observado» se conserva: rayado en la planta (con su color) y línea cortada en la sección
 const obsTipoUsados = new Set(), esObs = x => registroDe(x.codigo)?.estado === "OB";
 function rellenoMod(x) {
   if (colorPor() === "estado") return rellenoSup(x);
-  const c = colorTipo(x.tipoId); if (!esObs(x)) return c;
+  const c = colorMod(x); if (!esObs(x)) return c;
   obsTipoUsados.add(c); return `url(#obs-${c.slice(1)})`;
 }
 const patObsTipos = () => { const s = [...obsTipoUsados].map(c => `<pattern id="obs-${c.slice(1)}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${c}"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="2"/></pattern>`).join(""); obsTipoUsados.clear(); return s; };
-const dashMod = x => colorPor() === "tipo" && esObs(x) ? ' stroke-dasharray="8 4"' : "";
+const dashMod = x => colorPor() !== "estado" && esObs(x) ? ' stroke-dasharray="8 4"' : "";
 // Al pasar el cursor, el tipo y el estado (el color nunca es la única señal)
 const tituloMod = x => { if (colorPor() === "estado") return ""; const r = registroDe(x.codigo); return ` · ${nom(L.tipo(x.tipoId), "Sin tipo")} · ${r ? ESTADOS[r.estado] : "Sin registro"}`; };
-const swTipo = x => colorPor() === "tipo" ? `<i class="tsw" style="background:${colorTipo(x.tipoId)}"></i>` : "";
-const tipoTxt = x => colorPor() === "tipo" ? esc(nom(L.tipo(x.tipoId), "Sin tipo")) + " · " : "";
-const legTipoCortes = cortes => { const ts = [...new Set(cortes.filter(c => c.vis).map(c => c.x.tipoId || ""))];
-  return ts.map(t => `<span><i style="background:${colorTipo(t)}"></i>${esc(t ? nom(L.tipo(t), t) : "Sin tipo")}</span>`).join("") + (cortes.some(c => c.vis && esObs(c.x)) ? '<span class="muted">Observado: línea cortada</span>' : ""); };
+const swTipo = x => colorPor() !== "estado" ? `<i class="tsw" style="background:${colorMod(x)}"></i>` : "";
+const tipoTxt = x => colorPor() !== "estado" ? esc(nom(L.tipo(x.tipoId), "Sin tipo")) + " · " : "";
+const legTipoCortes = cortes => { const vs = cortes.filter(c => c.vis), obs = vs.some(c => esObs(c.x)) ? '<span class="muted">Observado: línea cortada</span>' : "";
+  if (colorPor() === "cada") return vs.map(c => `<span><i style="background:${colorUna(c.x)}"></i>${esc(c.x.codigo || corta(c.x.nombre, 24))}</span>`).join("") + obs;
+  const ts = [...new Set(vs.map(c => c.x.tipoId || ""))];
+  return ts.map(t => `<span><i style="background:${colorTipo(t)}"></i>${esc(t ? nom(L.tipo(t), t) : "Sin tipo")}</span>`).join("") + obs; };
 // Ajustes → Tipos: selector de color de cada tipo y «volver al color por defecto» (solo si tiene uno propio)
 const ctlColorTipo = t => { const c = colorTipo(t.id), propio = c !== colorTipoDef(t.id);
   return `<span class="tycol"><input type="color" data-k="col" value="${esc(c)}" aria-label="Color de ${esc(t.nombre)} en el Modelo 2D" title="Color en el Modelo 2D"><button type="button" class="mini tycol-x" data-k="colx" aria-label="Volver al color por defecto de ${esc(t.nombre)}" title="Color por defecto" ${propio ? "" : "hidden"}>↺</button></span>`; };
 // Guarda el color elegido, o lo quita si es el de la paleta; el selector y «↺» de esa fila se ajustan sin repintar la lista
-function cambiarColorTipo(id, valor, fila) {
+function cambiarColorTipo(id, valor, fila, paraTodos = "") {
   const v = /^#[0-9a-f]{6}$/i.test(valor || "") ? valor.toLowerCase() : "", def = colorTipoDef(id), propio = !!v && v !== def;
-  const p = cambiarTipo(id, t => { if (propio) t.color = v; else delete t.color; }, propio ? "Color del tipo guardado" : "Color del tipo por defecto", false);
+  const p = cambiarTipo(id, t => { if (propio) t.color = v; else delete t.color; }, (propio ? "Color del tipo guardado" : "Color del tipo por defecto") + paraTodos, false);
   const inp = fila?.querySelector('[data-k="col"]'), x = fila?.querySelector('[data-k="colx"]'); if (inp) inp.value = propio ? v : def; if (x) x.hidden = !propio;
   return p;
 }
-function dibujarModelo() {
+// Redibujar no le quita a quien lo usa el control que tenía (botón del panel, buscador) ni lo que había bajado en el panel;
+// una resaltada nueva sí se desplaza a la vista dentro del panel (una vez, para no pelear con quien se mueve por la lista)
+function conFocoM(repintar) {
+  const P = S.panel, a = document.activeElement, f = a?.closest?.("#mBody,#mLista") ? a.dataset?.f || (a.id ? "#" + a.id : "") : "", s0 = a?.selectionStart, s1 = a?.selectionEnd, sc = $("#mXml .mxml-b")?.scrollTop;
+  repintar();
+  const b = $("#mXml .mxml-b"); if (b && sc) b.scrollTop = sc;
+  const r = b && P.mSel && P._scrSel !== P.mSel ? b.querySelector(".mxl.sel") : null;
+  if (r) { P._scrSel = P.mSel; const y = r.getBoundingClientRect().top - b.getBoundingClientRect().top; if (y < 0 || y > b.clientHeight - r.offsetHeight) b.scrollTop += y - b.clientHeight / 3; }
+  const n = f && (f[0] === "#" ? document.getElementById(f.slice(1)) : document.querySelector(`#mRoot [data-f="${CSS.escape(f)}"]`));
+  if (n && n !== document.activeElement) { n.focus({ preventScroll: true }); if (s0 != null) try { n.setSelectionRange(s0, s1); } catch (e) {} }
+}
+function dibujarModelo() { conFocoM(pintarModeloYa); }
+// Solo el panel (buscar, plegar o desplegar): la planta y la sección no cambian
+function pintarXml() { const el = $("#mXml"); if (!el) return dibujarModelo(); conFocoM(() => { const { todas, vis } = supsGrupo(); $("#mXml").outerHTML = htmlXml(todas, vis); }); }
+function pintarModeloYa() {
   const P = S.panel, body = $("#mBody"); if (!body) return;
   const subId = P.subId, sub = L.sub(subId), mod = MOD.secc[subId], res = MOD.res[subId];
   if (mod === undefined || res === null || res === undefined) { body.innerHTML = '<div class="empty"><b>Cargando modelo…</b></div>'; return; }
   P.mModo ||= ls.get("lib.mModo", "real");
+  if (P.mVerSub !== subId) cargarVer(subId);
+  // Lo que otra persona quitó del modelo deja de estar en la vista combinada y en el resaltado
+  if (P.mVer) { const n = P.mVer.size; for (const id of [...P.mVer]) if (!res[id]) P.mVer.delete(id); if (P.mVer.size !== n) guardarVer(); }
+  if (P.mSel && !res[P.mSel]) P.mSel = "";
+  marcarFrentes();
   const { todas, vis } = supsGrupo();
+  if (colorPor() === "cada") asignarUna(vis);
   // Capas: con superficies, con base o configuradas en Ajustes → Capas (agrupadas por tipo)
   let gs = gruposFrente(subId);
-  if (P.mInicial !== subId && MOD.bases[subId] != null) { P.mInicial = subId; const g = capaInicial(subId, gs); if (g && g !== P.mGrupo) { P.mGrupo = g; P.mSel = ""; P.mVB = null; return dibujarModelo(); } }
-  const cuenta = new Map(); supsGrupo().todas.forEach(x => cuenta.set(x.grupo, (cuenta.get(x.grupo) || 0) + 1));
+  if (P.mInicial !== subId && MOD.bases[subId] != null) { P.mInicial = subId; const g = capaInicial(subId, gs); if (g && g !== P.mGrupo) { P.mGrupo = g; P.mSel = ""; P.mVB = null; return pintarModeloYa(); } }
+  const cuenta = new Map(); todas.forEach(x => cuenta.set(x.grupo, (cuenta.get(x.grupo) || 0) + 1));
   if (P.mGrupo && !gs.includes(P.mGrupo)) P.mGrupo = "";
   const porTipo = new Map(); gs.forEach(g => { const t = g.split("|")[0]; (porTipo.get(t) || porTipo.set(t, []).get(t)).push(g); });
-  $("#mGrupo").innerHTML = `<option value="">Todas (${todas.length})</option>` + [...porTipo.entries()].sort((a, b) => natural(nom(L.tipo(a[0])) || "", nom(L.tipo(b[0])) || "")).map(([t, lst]) => `<optgroup label="${esc(t ? nom(L.tipo(t)) : "Sin tipo")}">${lst.sort((a, b) => natural(a, b)).map(g => `<option value="${esc(g)}" ${g === P.mGrupo ? "selected" : ""}>${esc(g.split("|")[1] || nom(L.tipo(t)) || "Sin capa")}${cuenta.get(g) ? ` (${cuenta.get(g)})` : ""}${MOD.bases[subId]?.has(g) ? " · base" : ""}</option>`).join("")}</optgroup>`).join("");
+  // Cerrado, el desplegable dice también el tipo («Geotextil · Capa 8 (4)»); en vista combinada lo dice y elegir una capa sale de ella
+  $("#mGrupo").innerHTML = (P.mVer ? `<option value="~comb" selected disabled>Vista combinada (${vis.length})</option>` : "") + `<option value="">Todas (${todas.length})</option>` + [...porTipo.entries()].sort((a, b) => natural(nom(L.tipo(a[0])) || "", nom(L.tipo(b[0])) || "")).map(([t, lst]) => `<optgroup label="${esc(t ? nom(L.tipo(t)) : "Sin tipo")}">${lst.sort((a, b) => natural(a, b)).map(g => `<option value="${esc(g)}" ${g === P.mGrupo && !P.mVer ? "selected" : ""}>${esc(t ? nom(L.tipo(t)) : "Sin tipo")}${g.split("|")[1] ? " · " + esc(g.split("|")[1]) : ""}${cuenta.get(g) ? ` (${cuenta.get(g)})` : ""}${MOD.bases[subId]?.has(g) ? " · base" : ""}</option>`).join("")}</optgroup>`).join("");
   $("#mGrupo").disabled = !gs.length;
   const eje = puntosEje(subId), hayBases = (MOD.bases[subId]?.size || 0) > 0;
   if (!mod && !eje && !todas.length && !hayBases && !gs.length) {
@@ -6689,40 +6896,38 @@ function dibujarModelo() {
   const estados = {}; vis.forEach(x => { const r = registroDe(x.codigo); const k = r ? r.estado : "SR"; estados[k] = (estados[k] || 0) + 1; });
   const leyEst = EST_LEY.filter(k => estados[k]).map(k => `<span><i style="background:${fondoLey(k)}"></i>${ESTADOS[k]} (${estados[k]})</span>`).join("") + (estados.SR ? `<span><i style="background:${TOK.sinreg}"></i>Sin registro (${estados.SR})</span>` : "");
   const seg = `<div class="seg" role="group" aria-label="Tipo de planta"><button type="button" data-modo="real" aria-pressed="${real}">Planta real</button><button type="button" data-modo="des" aria-pressed="${!real}" ${eje ? "" : 'disabled title="Necesita el XML del eje"'}>Desarrollada</button></div>`;
-  // Color de las liberaciones: por tipo (la leyenda nombra los tipos presentes) o por estado (como siempre)
-  const colTipo = colorPor() === "tipo";
-  const segCol = `<span class="seg-l">Color por</span><div class="seg" role="group" aria-label="Color de las liberaciones"><button type="button" data-colpor="tipo" aria-pressed="${colTipo}">Tipo</button><button type="button" data-colpor="estado" aria-pressed="${!colTipo}">Estado</button></div>`;
-  let leyCol = leyEst;
-  if (colTipo) {
-    const nT = new Map(); vis.forEach(x => nT.set(x.tipoId || "", (nT.get(x.tipoId || "") || 0) + 1));
-    leyCol = [...nT.entries()].sort((a, b) => natural(a[0] ? nom(L.tipo(a[0]), a[0]) : "\uffff", b[0] ? nom(L.tipo(b[0]), b[0]) : "\uffff")).map(([t, n]) => `<span><i style="background:${colorTipo(t)}"></i>${esc(t ? nom(L.tipo(t), t) : "Sin tipo")} (${n})</span>`).join("")
-      + (estados.OB ? `<span><i style="background:repeating-linear-gradient(45deg,${TOK.muted} 0 4px,#fff 4px 6px)"></i>Observado (rayado)</span>` : "");
-  }
+  // Color de las liberaciones: por tipo (como en Civil 3D), por estado (como siempre) o uno distinto para cada una (para comparar pocas)
+  const cp = colorPor();
+  const segCol = `<span class="seg-l">Color por</span><div class="seg" role="group" aria-label="Color de las liberaciones">${[["tipo", "Tipo"], ["estado", "Estado"], ["cada", "Cada una"]].map(([v, t]) => `<button type="button" data-colpor="${v}" aria-pressed="${cp === v}">${t}</button>`).join("")}</div>`;
+  // Los colores de los tipos y de cada liberación están en el panel «Liberaciones (XML)»; la leyenda guarda los estados (con «Estado») y los símbolos
+  const leyCol = cp === "estado" ? leyEst : estados.OB ? `<span><i style="background:repeating-linear-gradient(45deg,${TOK.muted} 0 4px,#fff 4px 6px)"></i>Observado (rayado)</span>` : "";
+  const gT = gTrab(), panel = htmlXml(todas, vis) + '<div class="mplw"><div class="mrsel" id="mRsel" hidden></div>';
   let cab;
   if (real) {
-    const m = P.mGrupo ? medidaGrupo(subId, P.mGrupo) : null, base = m?.base, r = m?.r;
-    const zs = vis.map(x => x.zMed);
-    cab = `<h2 class="chart-t">${esc(sub?.nombre || "")} · ${esc(P.mGrupo ? nomGrupo(P.mGrupo) : "todas las capas")}</h2>
-      ${P.mGrupo ? (base && r ? `<div class="avc"><div class="avc-n"><b>${fmtPct(r.pct)}</b><span>liberado</span></div><div class="avc-d"><div class="avc-b"><i style="width:${(r.pct * 100).toFixed(2)}%"></i></div><p>${fmtM2(r.lib)} de ${fmtM2(base.area)} · faltan <b>${fmtM2(Math.max(0, base.area - r.lib))}</b> · ${m.n} ${m.n === 1 ? "tramo" : "tramos"}${zs.length ? ` · cota ${Math.min(...zs).toFixed(2)}${zs.length > 1 ? " a " + Math.max(...zs).toFixed(2) : ""}` : ""}</p></div></div>
+    const m = gT ? medidaGrupo(subId, gT) : null, base = m?.base, r = m?.r;
+    const zs = vis.map(x => x.zMed), ley = leyCol + (gT && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : "") + (eje ? `<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>` : "");
+    cab = `<h2 class="chart-t">${esc(sub?.nombre || "")} · ${esc(P.mVer ? "Vista combinada" : gT ? nomGrupo(gT) : "todas las capas")}</h2>
+      ${P.mVer ? cabComb(vis) : gT ? (base && r ? `<div class="avc"><div class="avc-n"><b>${fmtPct(r.pct)}</b><span>liberado</span></div><div class="avc-d"><div class="avc-b"><i style="width:${(r.pct * 100).toFixed(2)}%"></i></div><p>${fmtM2(r.lib)} de ${fmtM2(base.area)} · faltan <b>${fmtM2(Math.max(0, base.area - r.lib))}</b> · ${m.n} ${m.n === 1 ? "liberación" : "liberaciones"}${zs.length ? ` · cota ${Math.min(...zs).toFixed(2)}${zs.length > 1 ? " a " + Math.max(...zs).toFixed(2) : ""}` : ""}</p></div></div>
         ${r.cruce > 0.5 || r.fuera > 0.5 || m.sinContorno ? `<p class="pinfo avc-w">${r.cruce > 0.5 ? `Hay <b>${fmtM2(r.cruce)}</b> donde dos liberaciones se cruzan (contadas una sola vez). ` : ""}${r.fuera > 0.5 ? `<b>${fmtM2(r.fuera)}</b> quedan fuera del borde de la base y no cuentan. ` : ""}${m.sinContorno ? `${m.sinContorno} ${m.sinContorno === 1 ? "liberación no tiene" : "liberaciones no tienen"} contorno real (súbela de nuevo).` : ""}</p>` : ""}`
         : `<div class="mres"><span><b>${m?.n || 0}</b> ${m?.n === 1 ? "liberación" : "liberaciones"}</span>${r ? `<span><b>${fmtM2(r.total)}</b> liberados</span>` : ""}<span class="muted">Sin base: sube el XML base para ver el porcentaje.</span></div>`)
         : `<div class="mres"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"} en el frente</span><button type="button" class="linkbtn" data-vercapas>Ver el avance de cada capa</button></div>`}
-      <div class="legend">${leyCol}${P.mGrupo && base ? '<span><i class="falta-i"></i>Falta liberar</span><span><i class="crz"></i>Cruce</span><span><i class="fue"></i>Fuera de la base</span>' : ""}${eje ? `<span><i style="background:${TOK.ink};height:2px"></i>Eje</span>` : ""}</div>
-      <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span>${P.mGrupo ? `<button type="button" class="mini" data-base>${base ? "Reemplazar base" : "Subir base"}</button>${base ? '<button type="button" class="mini warn-mini" data-quitabase>Quitar base</button>' : ""}` : '<button type="button" class="mini" data-base>Subir base de una capa</button>'}</div>
-      <div class="mreal" id="mPlanBox"><div id="mPlan"></div><div class="rzoom" role="group" aria-label="Acercar o alejar"><button type="button" data-rz="+" aria-label="Acercar">+</button><button type="button" data-rz="-" aria-label="Alejar">−</button><button type="button" data-rz="0" aria-label="Ver todo">Todo</button></div></div>
-      <p class="nota-g">Planta real a escala, girada${eje ? " a lo largo del eje" : " según la forma de la capa"}. ${P.mFull ? "Rueda" : "Ctrl + rueda"} para acercar, arrastra para moverte y doble clic para ver todo; toca una liberación para elegirla y otra vez para ver sus datos${eje && mod ? "; toca cualquier punto para ver esa sección" : ""}.${base ? ` Base: ${esc(base.nombre || "")}.` : ""}</p>`;
+      ${ley ? `<div class="legend">${ley}</div>` : ""}
+      <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span>${gT ? `<button type="button" class="mini" data-base>${base ? "Reemplazar base" : "Subir base"}</button>${base ? '<button type="button" class="mini warn-mini" data-quitabase>Quitar base</button>' : ""}` : '<button type="button" class="mini" data-base>Subir base de una capa</button>'}</div>
+      ${panel}<div class="mreal" id="mPlanBox"><div id="mPlan"></div><div class="rzoom" role="group" aria-label="Acercar o alejar"><button type="button" data-rz="+" aria-label="Acercar">+</button><button type="button" data-rz="-" aria-label="Alejar">−</button><button type="button" data-rz="0" aria-label="Ver todo">Todo</button></div></div></div>
+      <p class="nota-g">Toca una liberación para resaltarla. A escala, girada${eje ? " a lo largo del eje" : " según la forma de la capa"}. ${P.mFull ? "Rueda" : "Ctrl + rueda"}: acercar · arrastrar: mover · doble clic: ver todo${eje && mod ? " · toca un punto para ver esa sección" : ""}.${base ? ` Base: ${esc(base.nombre || "")}.` : ""}</p>`;
   } else {
     const lim = mod ? [mod.pk0, mod.pk1] : [eje[0][0], eje[eje.length - 1][0]];
     const vp = vis.filter(x => x.pk0 != null);
     const largo = (sub?.pkMax ?? lim[1]) - (sub?.pkMin ?? lim[0]) || lim[1] - lim[0] || 1;
     const cub = unionLen(vp.map(x => [Math.max(x.pk0, sub?.pkMin ?? -1e9), Math.min(x.pk1, sub?.pkMax ?? 1e9)]).filter(q => q[1] > q[0]));
     const area = vis.reduce((t, x) => t + (x.area || 0), 0), zs = vis.map(x => x.zMed), conDz = vis.filter(x => x.dzMed != null);
-    cab = `<h2 class="chart-t">${esc(sub?.nombre || "")} · ${esc(P.mGrupo ? nomGrupo(P.mGrupo) : "todas las capas")}</h2>
+    cab = `<h2 class="chart-t">${esc(sub?.nombre || "")} · ${esc(P.mVer ? "Vista combinada" : P.mGrupo ? nomGrupo(P.mGrupo) : "todas las capas")}</h2>
       <div class="mres"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"}</span><span><b>${mts(cub)}</b> de eje (${Math.round(cub / largo * 100)}%)</span><span><b>${Math.round(area).toLocaleString("es-PE")}</b> m²</span>${zs.length === 1 ? `<span>cota media <b>${zs[0].toFixed(2)}</b></span>` : zs.length ? `<span>cota <b>${Math.min(...zs).toFixed(2)}</b> a <b>${Math.max(...zs).toFixed(2)}</b></span>` : ""}${conDz.length ? `<span>Δz medio <b>${fmtDz(r3(conDz.reduce((t, x) => t + x.dzMed, 0) / conDz.length))}</b></span>` : ""}</div>
-      <div class="legend">${leyCol}<span><i class="hatch"></i>Diseño</span><span><i style="background:var(--accent);height:3px"></i>Sección elegida</span></div>
+      ${P.mVer ? cabComb(vis) : ""}
+      <div class="legend">${leyCol}<span><i class="hatch"></i>Diseño del proyecto</span><span><i style="background:var(--accent);height:3px"></i>Sección elegida</span></div>
       <div class="mbar">${seg}${segCol}<span class="mbar-sp"></span><button type="button" class="mini" data-mz="-" aria-label="Alejar" ${(P.mZoom || 1) <= 1 ? "disabled" : ""}>−</button><button type="button" class="mini" data-mz="+" aria-label="Acercar">+</button><button type="button" class="mini" data-mz="0">Todo</button></div>
-      <div class="mscroll" id="mPlanBox"><div id="mPlan"></div></div>
-      <p class="nota-g">Planta desarrollada: progresiva y desfase desde el eje (izquierda arriba, derecha abajo). ${P.mFull ? "Rueda" : "Ctrl + rueda"} para acercar y arrastra para moverte. Toca una liberación para ir a su sección y otra vez para ver sus datos.</p>`;
+      ${panel}<div class="mscroll" id="mPlanBox"><div id="mPlan"></div></div></div>
+      <p class="nota-g">Toca una liberación para resaltarla. Progresiva y desfase desde el eje (izquierda arriba, derecha abajo). ${P.mFull ? "Rueda" : "Ctrl + rueda"}: acercar · arrastrar: mover · toca una liberación para ir a su sección.</p>`;
   }
   if (P.mSta == null && mod?.est.length) { P.mSta = mod.est[0]; irPrimera(); }
   // Mesa de trabajo: planta arriba, sección abajo (con divisor en pantalla completa) y, si la pantalla es ancha, leyenda y tabla al costado
@@ -6745,8 +6950,65 @@ function dibujarModelo() {
     $("#mLeg").addEventListener("mouseleave", () => document.querySelectorAll("#sSvg .dis.hi").forEach(x => x.classList.remove("hi")));
     dibujarSeccion();
   }
+  pintarBarraSel();
   dibujarCapasLista();
   dibujarListaModelo(vis);
+}
+const cabComb = vis => { const nC = new Set(vis.map(x => x.grupo)).size, g = S.panel.mGrupo;
+  return `<div class="mres mcomb"><span><b>${vis.length}</b> ${vis.length === 1 ? "liberación" : "liberaciones"} de <b>${nC}</b> ${nC === 1 ? "capa" : "capas"}</span><button type="button" class="mini" data-xvolver data-f="xvolver">${g ? "Volver a la capa " + esc(nomGrupo(g)) : "Volver a todas las capas"}</button></div><p class="nota-g">El avance y los cruces se calculan por capa: vuelve a una capa para verlos.</p>`; };
+/* Panel «Liberaciones (XML)»: la leyenda es el control. Tipo ▸ capa ▸ liberación, con ojo (mostrar u ocultar, también lo de dentro),
+   «Solo», resaltar con un clic y «Editar datos». Plegado ocupa una ficha por tipo; todo lo que cambia aquí es solo de quien mira. */
+const OJOS = { on: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>',
+  off: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.2"/></svg>',
+  mix: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.8a3.2 3.2 0 0 1 0 6.4z" fill="currentColor"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>' };
+const nomTipoM = t => t ? nom(L.tipo(t), t) : "Sin tipo";
+function htmlXml(todas, vis) {
+  const P = S.panel, M = todas.length; if (!M) return "";
+  const vset = new Set(vis.map(x => x.id)), N = vis.length, cp = colorPor(), abre = P.mXabre ??= enPC(), ab = P.mXab ||= new Set();
+  // Una resaltada nueva despliega su tipo y su capa
+  const xs0 = P.mSel && P._abSel !== P.mSel && todas.find(x => x.id === P.mSel); if (xs0) { P._abSel = P.mSel; ab.add("t:" + (xs0.tipoId || "")); ab.add("c:" + xs0.grupo); }
+  const q = (P.mXq || "").trim().toLowerCase(), hay = x => !q || [x.codigo, x.nombre, nomTipoM(x.tipoId), x.capa].some(v => (v || "").toLowerCase().includes(q));
+  const ojo = (n, k, xs, nombre) => { const v = xs.filter(x => vset.has(x.id)).length, st = !v ? "off" : v === xs.length ? "on" : "mix";
+    return `<button type="button" class="mxo ${st}" data-xo="${n}" data-k="${esc(k)}" data-f="o:${n}:${esc(k)}" aria-pressed="${st === "mix" ? "mixed" : st === "on"}" aria-label="${st === "on" ? "Ocultar" : "Mostrar"} ${esc(nombre)}" title="${st === "on" ? "Visible: toca para ocultar" : st === "mix" ? "Algunas visibles: toca para mostrar todas" : "Oculta: toca para mostrar"}">${OJOS[st]}</button>`; };
+  const solo = (n, k, nombre) => `<button type="button" class="mini mxs" data-xsolo="${n}:${esc(k)}" data-f="s:${n}:${esc(k)}" aria-label="Ver solo ${esc(nombre)}">Solo</button>`;
+  const cuenta = xs => `<small>${xs.filter(x => vset.has(x.id)).length}/${xs.length}</small>`;
+  const edita = puedeAjustes();
+  const muestraT = t => { if (cp !== "tipo") return ""; const c = colorTipo(t), n = nomTipoM(t);
+    return t && edita ? `<input type="color" class="mxc" data-xct="${esc(t)}" data-f="ct:${esc(t)}" value="${esc(c)}" aria-label="Color de ${esc(n)} (cambia para todos)" title="Color de ${esc(n)}: cambia para todo el equipo">`
+      : `<span class="mxc mxc-f" style="background:${c}" role="img" aria-label="Color de ${esc(n)}" title="${t ? "El color del tipo lo cambia el jefe o el administrador; con «Cada una» puedes poner tus propios colores" : "Sin tipo"}"></span>`; };
+  const arbol = new Map(); todas.filter(hay).forEach(x => { const t = x.tipoId || "", m = arbol.get(t) || arbol.set(t, new Map()).get(t); (m.get(x.grupo) || m.set(x.grupo, []).get(x.grupo)).push(x); });
+  const fila = x => { const r = registroDe(x.codigo), v = vset.has(x.id), sel = P.mSel === x.id, cod = x.codigo || corta(x.nombre, 28);
+    return `<div class="mxr mxl${sel ? " sel" : ""}${v ? "" : " off"}">${ojo("l", x.id, [x], cod)}${cp === "cada" ? (v ? `<input type="color" class="mxc" data-xcu="${esc(x.id)}" data-f="cu:${esc(x.id)}" value="${esc(colorUna(x))}" aria-label="Color de ${esc(cod)} (solo tu vista)" title="Color de ${esc(cod)}: solo tu vista">` : '<span class="mxc mxc-v" aria-hidden="true"></span>') : ""}
+      <button type="button" class="mxn mxsel" data-xsel="${esc(x.id)}" data-f="r:${esc(x.id)}" aria-pressed="${sel}" title="${sel ? "Quitar el resaltado" : "Resaltar"}${x.codigo ? "" : " · " + esc(x.nombre)}"><b class="mono">${esc(cod)}</b>${x.pk0 != null ? `<span class="mono mxpk">${esc(rangoPk(x.pk0, x.pk1))}</span>` : ""}${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted small">sin registro</span>'}</button>
+      ${solo("l", x.id, cod)}<button type="button" class="mini mxe" data-sed="${esc(x.id)}" data-f="e:${esc(x.id)}" aria-label="Editar datos de ${esc(cod)}" title="Editar datos">✎</button></div>`; };
+  const tipos = [...arbol.entries()].sort((a, b) => natural(a[0] ? nomTipoM(a[0]) : "￿", b[0] ? nomTipoM(b[0]) : "￿")).map(([t, capas]) => {
+    const xs = [...capas.values()].flat(), abT = !!q || ab.has("t:" + t), nT = nomTipoM(t);
+    const hijos = abT ? [...capas.entries()].sort((a, b) => natural(a[0], b[0])).map(([g, ls2]) => {
+      const abC = !!q || ab.has("c:" + g), nC = g.split("|")[1] || "Sin capa";
+      return `<div class="mxcap${abC ? " ab" : ""}"><div class="mxr">${ojo("c", g, ls2, nT + " · " + nC)}<button type="button" class="mxn" data-xab="c:${esc(g)}" data-f="a:c:${esc(g)}" aria-expanded="${abC}"><span class="mxf" aria-hidden="true"></span>${esc(nC)} ${cuenta(ls2)}</button>${solo("c", g, nT + " · " + nC)}</div>
+        ${abC ? `<div class="mxh">${ls2.slice().sort((a, b) => (a.pk0 ?? 1e12) - (b.pk0 ?? 1e12) || natural(a.codigo || a.nombre, b.codigo || b.nombre)).map(fila).join("")}</div>` : ""}</div>`; }).join("") : "";
+    return `<div class="mxt${abT ? " ab" : ""}"><div class="mxr">${ojo("t", t, xs, nT)}${muestraT(t)}<button type="button" class="mxn" data-xab="t:${esc(t)}" data-f="a:t:${esc(t)}" aria-expanded="${abT}"><span class="mxf" aria-hidden="true"></span>${esc(nT)} ${cuenta(xs)}</button>${abT ? solo("t", t, nT) : ""}</div>${abT ? `<div class="mxh">${hijos}</div>` : ""}</div>`;
+  }).join("");
+  const avisos = [N === 0 ? `<p class="mxav">${P.mVer ? "Todas están ocultas: usa «Mostrar todas» o el ojo de cada una." : "Esta capa aún no tiene liberaciones; con el ojo puedes ver las de otras capas."}</p>` : "",
+    cp === "cada" && N > PAL_UNA.length ? `<p class="mxav">Hay más liberaciones visibles (${N}) que colores (${PAL_UNA.length}): oculta algunas o usa «Solo».</p>` : "",
+    cp === "cada" && Object.keys(colPropios()).length ? '<p class="mxnota"><button type="button" class="linkbtn" data-xauto data-f="xauto">Volver a los colores automáticos</button></p>' : "",
+    cp === "tipo" && !edita ? '<p class="mxnota">El color de cada tipo lo cambia el jefe o el administrador; con «Color por: Cada una» pones tus propios colores.</p>' : ""].join("");
+  return `<section class="mxml${abre ? " abierto" : ""}" id="mXml" aria-label="Liberaciones (XML)"><div class="mxml-h">
+    <button type="button" class="mxml-t" data-xabre data-f="xabre" aria-expanded="${abre}"><b>Liberaciones (XML)</b><span class="mxml-n"><b>${N}</b> visibles de ${M}</span><span class="mxml-v">${abre ? "Plegar" : "Ver lista"}</span></button><span class="mxml-yo">Solo cambia tu vista</span>
+    ${abre ? `${M > 8 ? `<input type="search" id="mXq" class="mxq" placeholder="Buscar código, tipo o capa" value="${esc(P.mXq || "")}" aria-label="Buscar liberación">` : ""}<button type="button" class="mini${M > 8 ? "" : " mxq-no"}" data-xv="1" data-f="xv1">Mostrar todas</button><button type="button" class="mini" data-xv="0" data-f="xv0">Ocultar todas</button>` : ""}</div>
+    ${abre ? `<div class="mxml-b">${tipos || `<p class="mxav">Ninguna liberación coincide con «${esc(P.mXq)}».</p>`}</div>${avisos}` : ""}</section>`;
+}
+/* Barra de la resaltada, sobre la planta: qué es, por qué podría no verse y lo que se puede hacer con ella */
+function pintarBarraSel() {
+  const P = S.panel, box = $("#mRsel"); if (!box) return;
+  const { todas, vis } = supsGrupo(), x = P.mSel && todas.find(v => v.id === P.mSel);
+  if (!x) { box.hidden = true; box.innerHTML = ""; return; }
+  const r = registroDe(x.codigo), mod = MOD.secc[P.subId], d = MOD.sup[P.subId]?.get(x.id), sta = mod ? mod.est[idxCerca(mod, P.mSta)] : null, visible = vis.some(v => v.id === x.id);
+  const sinCortes = mod && d && !d.cortes?.size, fuera = mod && d && d.cortes?.size && !d.cortes.has(sta);
+  const avisos = [!visible ? (P.mVer ? "Está oculta en tu vista." : `Es de otra capa (${esc(nomGrupo(x.grupo))}): no se ve en la planta.`) : "", sinCortes ? "Sin cortes: vuelve a subir su XML con el eje cargado." : fuera ? "No pasa por esta sección." : ""].filter(Boolean);
+  box.hidden = false;
+  box.innerHTML = `<div class="mrsel-d"><b class="mono">${esc(x.codigo || corta(x.nombre, 40))}</b><span>${esc(nomTipoM(x.tipoId))} · ${esc(x.capa || "Sin capa")}</span>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted">Sin registro</span>'}${x.pk0 != null ? `<span class="mono">PK ${esc(rangoPk(x.pk0, x.pk1))}</span>` : ""}${avisos.map(a => `<span class="mrsel-a">${a}</span>`).join("")}</div>
+    <div class="mrsel-b">${visible ? "" : '<button type="button" class="mini" data-xmos data-f="xmos">Mostrarla</button>'}<button type="button" class="mini" data-xsolo="l:${esc(x.id)}" data-f="bsolo">Ver solo esta</button>${mod ? `<button type="button" class="mini" data-xir data-f="xir" ${sinCortes || (!d?.cortes?.size && x.pk0 == null) ? "disabled" : ""}>Ir a su sección</button>` : ""}<button type="button" class="mini" data-sed="${esc(x.id)}" data-f="bed">Editar datos</button><button type="button" class="mini" data-xx data-f="xx" aria-label="Quitar resaltado (Esc)" title="Quitar resaltado (Esc)">✕ Quitar resaltado</button></div>`;
 }
 function dibujarPlanModelo(mod, eje, vis, todas, lim) {
   const P = S.panel, box = $("#mPlan"), cont = $("#mPlanBox"); if (!box) return;
@@ -6774,9 +7036,9 @@ function dibujarPlanModelo(mod, eje, vis, todas, lim) {
   // Liberaciones: la huella exacta si ya está leída; si no, el rectángulo del resumen
   const mapa = MOD.sup[P.subId] || new Map();
   vis.slice().sort((a, b) => a.pk0 - b.pk0).forEach(x => {
-    const d = mapa.get(x.id), c = colorMod(x), sel = P.mSel === x.id;
+    const d = mapa.get(x.id), c = colorMod(x);
     const forma = d && d.borde.length > 2 ? `<path d="M${d.borde.map(q => X(q[0]) + "," + Y(q[1])).join("L")}Z"` : `<rect x="${X(x.pk0)}" y="${Y(x.oMin)}" width="${Math.max(1.5, (x.pk1 - x.pk0) * kx).toFixed(1)}" height="${Math.max(1.5, (x.oMax - x.oMin) * ky).toFixed(1)}"`;
-    out.push(`<g class="msup" data-sid="${esc(x.id)}">${forma} fill="${rellenoMod(x)}" fill-opacity="${sel ? .95 : .72}" stroke="${sel ? TOK.ink : c}" stroke-width="${sel ? 2 : 1}" stroke-linejoin="round"/><title>${esc(x.codigo || x.nombre)} · ${esc(rangoPk(x.pk0, x.pk1))}${tituloMod(x)}</title></g>`);
+    out.push(`<g class="msup" data-sid="${esc(x.id)}">${forma} fill="${rellenoMod(x)}" fill-opacity="0.72" stroke="${c}" stroke-width="1" stroke-linejoin="round"/><title>${esc(x.codigo || x.nombre)} · ${esc(rangoPk(x.pk0, x.pk1))}${tituloMod(x)}</title></g>`);
   });
   // Progresivas
   const st = paso(lim[1] - lim[0], W);
@@ -6784,7 +7046,7 @@ function dibujarPlanModelo(mod, eje, vis, todas, lim) {
   out.push(`<line id="mStaL" x1="0" x2="0" y1="${padT - 6}" y2="${H - padB}" stroke="var(--accent)" stroke-width="2.5" ${P.mSta == null ? 'visibility="hidden"' : ""}/>`);
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Planta desarrollada del modelo"><defs>${PAT_OBS}${patObsTipos()}<pattern id="hDis" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${TOK.pista}"/><line x1="0" y1="0" x2="0" y2="7" stroke="${TOK.line}" stroke-width="2"/></pattern></defs>${out.join("")}</svg>`;
   box._esc = { X, kx, lim, padL }; box._a = [mod, eje, vis, todas, lim];
-  marcarStaPlan();
+  marcarStaPlan(); aplicarResaltado();
   const svg = box.querySelector("svg");
   // Rueda: acerca a lo largo del eje dejando fija la progresiva bajo el cursor. Con el ratón se arrastra para moverse.
   cont.onwheel = e => {
@@ -6802,7 +7064,7 @@ function dibujarPlanModelo(mod, eje, vis, todas, lim) {
     if (cont._arr) { cont._arr = false; return; }
     const g = e.target.closest(".msup");
     const r = svg.getBoundingClientRect(), s = lim[0] + ((e.clientX - r.left) * (W / r.width) - padL) / kx;
-    if (g) { const id = g.dataset.sid; if (P.mSel === id) { editarSuperficie(id); return; } P.mSel = id; const x = vis.find(v => v.id === id); const m = MOD.secc[P.subId]; if (m && x) { const dentro = m.est.filter(t => t >= x.pk0 - 0.05 && t <= x.pk1 + 0.05); P.mSta = dentro.length ? dentro.reduce((a, b) => Math.abs(b - s) < Math.abs(a - s) ? b : a) : m.est[idxCerca(m, s)]; } dibujarModelo(); return; }
+    if (g) { const id = g.dataset.sid; P.mSel = id; const x = vis.find(v => v.id === id); const m = MOD.secc[P.subId]; if (m && x) { const dentro = m.est.filter(t => t >= x.pk0 - 0.05 && t <= x.pk1 + 0.05); P.mSta = dentro.length ? dentro.reduce((a, b) => Math.abs(b - s) < Math.abs(a - s) ? b : a) : m.est[idxCerca(m, s)]; } dibujarModelo(); return; }
     const m = MOD.secc[P.subId]; if (!m) return; P.mSta = m.est[idxCerca(m, s)]; if ($("#mSta")) $("#mSta").value = idxCerca(m, P.mSta); dibujarSeccion(); marcarStaPlan();
   });
   if (P.mZoom > 1) centrarSta();
@@ -6845,11 +7107,12 @@ function herramientaMedir(on) {
   const P = S.panel; P.sHerr = on ? "medir" : ""; if (!on) P.sMed = null;
   document.querySelector("#mBody [data-medir]")?.setAttribute("aria-pressed", !!on); dibujarSeccion();
 }
-/* Superficies de diseño de las secciones: mostrar u ocultar, nombre a mostrar y color. Se guarda en el modelo del frente. */
+/* Diseño del proyecto (las superficies de Civil 3D en las secciones): mostrar u ocultar, nombre a mostrar y color.
+   Se guarda en el modelo del frente (secciones.cfg): lo ve todo gabinete. */
 let cfgSecT;
 function guardarCfgSec(subId) {
   clearTimeout(cfgSecT);
-  cfgSecT = setTimeout(() => updateDoc(doc(db, "secciones", subId), { cfg: MOD.secc[subId]?.cfg || {} }).catch(e => toast("No se guardó el cambio de las superficies: " + errGuardar(e), "bad")), 500);
+  cfgSecT = setTimeout(() => updateDoc(doc(db, "secciones", subId), { cfg: MOD.secc[subId]?.cfg || {} }).catch(e => toast("No se guardó el cambio del diseño del proyecto: " + errGuardar(e), "bad")), 500);
 }
 function alternarSupDiseno(i) {
   const subId = S.panel.subId, mod = MOD.secc[subId]; if (!mod || mod.sups[i] == null) return;
@@ -6858,14 +7121,14 @@ function alternarSupDiseno(i) {
   guardarCfgSec(subId); dibujarSeccion();
 }
 function editarSupsDiseno() {
-  const subId = S.panel.subId, mod = MOD.secc[subId]; if (!mod) return;
+  const subId = S.panel.subId, mod = MOD.secc[subId]; if (!mod || !mod.sups.length) return;
   const filas = mod.sups.map((n, i) => { const c = cfgSup(mod, i); return `<div class="supf"><input type="checkbox" name="v${i}" ${c.o ? "" : "checked"} aria-label="Dibujar ${esc(n)}"><input type="color" name="c${i}" value="${esc(aHex(colDis(mod, i)))}" data-def="${esc(aHex(COL_DIS[i % COL_DIS.length]))}" aria-label="Color de ${esc(n)}"><span><input type="text" name="a${i}" value="${esc(c.a || "")}" placeholder="${esc(n)}" maxlength="60" aria-label="Nombre a mostrar de ${esc(n)}"><small>${esc(n)}</small></span></div>`; }).join("");
-  const dlg = dialogo("Superficies de diseño en las secciones", `<p class="dlg-p">Elige cuáles se dibujan, con qué nombre y con qué color. Vale para todas las secciones de este frente y lo ve todo gabinete. El XML de Civil 3D no cambia.</p>
+  const dlg = dialogo("Diseño del proyecto en las secciones", `<p class="dlg-p">Elige qué superficies de Civil 3D se dibujan, con qué nombre y con qué color. Vale para todas las secciones de este frente y lo ve todo gabinete. El XML de Civil 3D no cambia.</p>
     <div class="actions" style="margin:0 0 8px;flex-wrap:wrap"><button type="button" class="mini" data-todas="1">Mostrar todas</button><button type="button" class="mini" data-todas="0">Ocultar todas</button><button type="button" class="mini" data-orig>Nombres y colores originales</button></div>
     <div class="mprev" style="gap:0">${filas}</div>`, o => {
     const cfg = {};
     mod.sups.forEach((n, i) => { const e = {}, a = (o["a" + i] || "").slice(0, 60), c = (o["c" + i] || "").toLowerCase(); if (!o["v" + i]) e.o = 1; if (a && a !== n) e.a = a; if (c && c !== aHex(COL_DIS[i % COL_DIS.length]).toLowerCase()) e.c = c; if (Object.keys(e).length) cfg[n] = e; });
-    mod.cfg = cfg; guardarCfgSec(subId); S.panel.sV = null; dibujarSeccion(); toast("Superficies de las secciones guardadas");
+    mod.cfg = cfg; guardarCfgSec(subId); S.panel.sV = null; dibujarSeccion(); toast("Diseño del proyecto guardado: lo ve todo gabinete");
   }, "Guardar", { ancho: true, sinFoco: true });
   dlg.addEventListener("click", e => {
     const t = e.target.closest("[data-todas]"); if (t) dlg.querySelectorAll(".supf input[type=checkbox]").forEach(x => { x.checked = t.dataset.todas === "1"; });
@@ -6874,9 +7137,11 @@ function editarSupsDiseno() {
 }
 function leyendaSeccion(mod, secT, hayCortes, cortes = []) {
   const usadas = [...new Set(secT.map(p => p.i))].sort((a, b) => a - b), ocultas = mod.sups.filter((_, i) => cfgSup(mod, i).o).length;
-  $("#mLeg").innerHTML = `<div class="mleg-h"><b>Superficies de diseño</b>${ocultas ? `<span class="muted">${ocultas} ${ocultas === 1 ? "oculta" : "ocultas"}</span>` : ""}<button type="button" class="linkbtn" data-supcfg>Editar</button></div>`
-    + usadas.map(i => { const c = cfgSup(mod, i); return `<button type="button" class="lchip ${c.o ? "off" : ""}" data-dis="${i}" aria-pressed="${!c.o}" title="Clic para ${c.o ? "mostrarla" : "ocultarla"}${c.a ? " · " + esc(mod.sups[i]) : ""}"><i style="background:${colDis(mod, i)}"></i>${esc(nomDis(mod, i))}</button>`; }).join("")
-    + (hayCortes && colorPor() === "tipo" ? legTipoCortes(cortes) : hayCortes ? `<span><i style="background:linear-gradient(90deg,${COLOR.EC} 0 33%,${COLOR.EP} 33% 66%,#5b7fa6 66%);height:5px"></i>Liberaciones (color de su estado)</span>` : "");
+  // Dos bloques aparte: el diseño del proyecto (se guarda para todo gabinete) y las liberaciones de esta sección (lo de cada quien está en su panel)
+  $("#mLeg").innerHTML = `<div class="mleg-h"><b>Diseño del proyecto (Civil 3D)</b><span class="mleg-yo">para todo gabinete</span>${ocultas ? `<span class="muted">${ocultas} ${ocultas === 1 ? "oculta" : "ocultas"}</span>` : ""}${mod.sups.length ? '<button type="button" class="linkbtn" data-supcfg>Editar</button>' : ""}</div>`
+    + (mod.sups.length ? usadas.map(i => { const c = cfgSup(mod, i); return `<button type="button" class="lchip ${c.o ? "off" : ""}" data-dis="${i}" aria-pressed="${!c.o}" title="Clic para ${c.o ? "mostrarla" : "ocultarla"} (para todo gabinete)${c.a ? " · " + esc(mod.sups[i]) : ""}"><i style="background:${colDis(mod, i)}"></i>${esc(nomDis(mod, i))}</button>`; }).join("") || '<span class="mleg-n">Esta sección no tiene superficies de diseño.</span>'
+      : '<span class="mleg-n">Este frente no tiene superficies de diseño en sus secciones (se marcan como «Diseño» al subir el eje).</span>')
+    + (hayCortes ? `<div class="mleg-h mleg-l"><b>Liberaciones en esta sección</b></div>` + (colorPor() !== "estado" ? legTipoCortes(cortes) : `<span><i style="background:linear-gradient(90deg,${COLOR.EC} 0 33%,${COLOR.EP} 33% 66%,#5b7fa6 66%);height:5px"></i>Color de su estado</span>`) : "");
 }
 /* Sección transversal: rueda para acercar al punto bajo el cursor, arrastrar para moverse, lectura de desfase y cota, y medir.
    Lo que se está mirando (P.sV: centro y escalas) se mantiene al pasar de sección, para comparar el mismo sitio. */
@@ -6884,15 +7149,16 @@ function dibujarSeccion() {
   const P = S.panel, mod = MOD.secc[P.subId], box = $("#mSec"); if (!mod || !box) return;
   const k = idxCerca(mod, P.mSta), sta = mod.est[k], secT = mod.secs[k] || [], sec = secT.filter(p => !cfgSup(mod, p.i).o);
   $("#mSecT").innerHTML = `Sección PK ${esc(fmtPk(sta))} <span class="muted small">· ${k + 1} de ${mod.est.length}</span>`;
+  // Con una capa, las de otras capas salen en gris para dar contexto; en la vista combinada se dibujan justo las visibles
   const { vis, todas } = supsGrupo(), visIds = new Set(vis.map(x => x.id)), mapa = MOD.sup[P.subId] || new Map();
-  const cortes = todas.map(x => ({ x, d: mapa.get(x.id) })).filter(c => c.d && c.d.cortes.has(sta)).map(c => ({ ...c, pz: c.d.cortes.get(sta), vis: visIds.has(c.x.id) }));
+  const cortes = (P.mVer ? vis : todas).map(x => ({ x, d: mapa.get(x.id) })).filter(c => c.d && c.d.cortes.has(sta)).map(c => ({ ...c, pz: c.d.cortes.get(sta), vis: visIds.has(c.x.id) }));
   box.classList.toggle("medir", P.sHerr === "medir");
   const W = Math.max(300, box.clientWidth), H = altoGraf("se"), pad = { l: 46, r: 12, t: 12, b: 26 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   let oA = Infinity, oB = -Infinity, zA = Infinity, zB = -Infinity;
   const ext = pts => pts.forEach(q => { oA = Math.min(oA, q[0]); oB = Math.max(oB, q[0]); zA = Math.min(zA, q[1]); zB = Math.max(zB, q[1]); });
   sec.forEach(p => ext(p.pts)); cortes.forEach(c => c.pz.forEach(ext));
   leyendaSeccion(mod, secT, cortes.length > 0, cortes);
-  if (!isFinite(oA)) { box._s = null; box.innerHTML = `<div class="empty" style="padding:24px"><b>${secT.length ? "Las superficies de diseño de esta sección están ocultas" : "Esta sección no tiene superficies de diseño"}</b>${secT.length ? "Tócalas en la lista para volver a verlas." : ""}</div>`; $("#mSecTab").innerHTML = ""; $("#mMed").innerHTML = ""; return; }
+  if (!isFinite(oA)) { box._s = null; box.innerHTML = `<div class="empty" style="padding:24px"><b>${secT.length ? "El diseño del proyecto de esta sección está oculto" : "Esta sección no tiene diseño del proyecto ni liberaciones"}</b>${secT.length ? "Toca sus superficies en «Diseño del proyecto» para volver a verlas." : ""}</div>`; $("#mSecTab").innerHTML = ""; $("#mMed").innerHTML = ""; aplicarResaltado(); pintarBarraSel(); return; }
   const mo = (oB - oA) * 0.03 + 0.5, mz = (zB - zA) * 0.08 + 0.3; oA -= mo; oB += mo; zA -= mz; zB += mz;
   // Encuadre completo: «ajustar» llena el alto (exagera la vertical si hace falta); con una escala fija se respeta esa relación
   let kx0, ky0; const exM = P.sEx ?? "auto";
@@ -6917,7 +7183,8 @@ function dibujarSeccion() {
   for (let o = r3(Math.ceil(o0 / os) * os); o <= o1 + 1e-9; o = r3(o + os)) rej.push(`<line x1="${X(o)}" x2="${X(o)}" y1="${pad.t}" y2="${H - pad.b}" stroke="${TOK.rejilla}" stroke-opacity=".55"/><text class="mlab" x="${X(o)}" y="${H - 8}" text-anchor="middle">${Math.abs(o) < 1e-9 ? "Eje" : (o < 0 ? "I " : "D ") + Math.abs(o).toFixed(dec(os))}</text>`);
   if (o0 < 0 && o1 > 0) out.push(`<line x1="${X(0)}" x2="${X(0)}" y1="${pad.t}" y2="${H - pad.b}" stroke="${TOK.ink}" stroke-width="1" stroke-dasharray="5 4"/>`);
   sec.forEach(p => out.push(`<path class="dis" data-i="${p.i}" d="${ln(p.pts)}" fill="none" stroke="${colDis(mod, p.i)}" stroke-width="1.6" stroke-linejoin="round"><title>${esc(nomDis(mod, p.i))}</title></path>`));
-  cortes.sort((a, b) => a.vis - b.vis).forEach(c => { const col = colorMod(c.x), sel = P.mSel === c.x.id; c.pz.forEach(p => out.push(`<path class="mcut" data-sid="${esc(c.x.id)}" d="${ln(p)}" fill="none" stroke="${c.vis ? col : TOK.lineStrong}" stroke-width="${sel ? 5 : c.vis ? 3.6 : 2.4}" stroke-linecap="round" stroke-linejoin="round"${dashMod(c.x)}><title>${esc(c.x.codigo || c.x.nombre)}${tituloMod(c.x)}</title></path>`)); });
+  // La resaltada lleva su color aunque sea de otra capa; el grosor y lo de encima lo pone aplicarResaltado
+  cortes.sort((a, b) => a.vis - b.vis).forEach(c => { const col = colorMod(c.x), sel = P.mSel === c.x.id; c.pz.forEach(p => out.push(`<path class="mcut" data-sid="${esc(c.x.id)}" d="${ln(p)}" fill="none" stroke="${c.vis || sel ? col : TOK.lineStrong}" stroke-width="${c.vis ? 3.6 : 2.4}" stroke-linecap="round" stroke-linejoin="round"${dashMod(c.x)}><title>${esc(c.x.codigo || c.x.nombre)}${tituloMod(c.x)}</title></path>`)); });
   // Medición entre dos puntos
   const M = P.sMed; let medHtml = "";
   if (M?.a) {
@@ -6941,8 +7208,9 @@ function dibujarSeccion() {
     const i = mod.sups.indexOf(c.x.supRef), dz = [];
     if (i >= 0) c.pz.forEach(p => p.forEach(q => { const zd = zEnSeccion(secT, i, q[0]); if (zd != null) dz.push(q[1] - zd); }));
     const os2 = c.pz.flat().map(q => q[0]), r = registroDe(c.x.codigo);
-    return `<tr data-sid="${esc(c.x.id)}" class="${c.vis ? "" : "mfuera"}"><td>${celdaSup(c.x, r)}</td><td class="num hm">${fmtOff(Math.min(...os2))} a ${fmtOff(Math.max(...os2))}</td><td class="num">${dz.length ? fmtDz(r3(dz.reduce((t, v) => t + v, 0) / dz.length)) : "—"}</td><td class="num hm">${dz.length ? `${fmtDz(r3(Math.min(...dz)))} a ${fmtDz(r3(Math.max(...dz)))}` : "—"}</td></tr>`;
+    return `<tr data-sid="${esc(c.x.id)}" class="${c.vis ? "" : "mfuera"}${P.mSel === c.x.id ? " msel" : ""}"><td>${celdaSup(c.x, r)}</td><td class="num hm">${fmtOff(Math.min(...os2))} a ${fmtOff(Math.max(...os2))}</td><td class="num">${dz.length ? fmtDz(r3(dz.reduce((t, v) => t + v, 0) / dz.length)) : "—"}</td><td class="num hm">${dz.length ? `${fmtDz(r3(Math.min(...dz)))} a ${fmtDz(r3(Math.max(...dz)))}` : "—"}</td></tr>`;
   });
+  aplicarResaltado(); pintarBarraSel();
   $("#mSecTab").innerHTML = filas.length ? `<div class="mwrap"><table class="mtab"><thead><tr><th>Liberación</th><th class="num hm">Desfase</th><th class="num">Δz medio</th><th class="num hm">Δz mín. a máx.</th></tr></thead><tbody>${filas.join("")}</tbody></table></div><p class="nota-g">Δz: cota liberada menos la superficie de diseño con la que se compara (+ arriba, − abajo).</p>` : `<p class="nota-g">No hay liberaciones cortadas en esta sección.</p>`;
 }
 function conectarSeccion(box) {
@@ -6992,7 +7260,7 @@ function conectarSeccion(box) {
   }, true);
   box.addEventListener("dblclick", e => { if (P.sHerr === "medir" || e.target.closest(".rzoom,.mcut")) return; P.sV = null; dibujarSeccion(); });
 }
-// Teclado en el Modelo 2D: ← → cambian de sección, F pantalla completa, M medir, Esc sale
+// Teclado en el Modelo 2D: ← → cambian de sección, F pantalla completa, M medir, Esc deja de medir, quita el resaltado o sale
 addEventListener("keydown", e => {
   if (!S.dentro || S.view !== "panel" || S.panel.vista !== "modelo" || !$("#mBody") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.matches?.("input,textarea,select,[contenteditable]") || document.querySelector(".dlg,#ctx,#cmdk,.lb") || $("#sheet")?.hidden === false) return;
@@ -7001,14 +7269,20 @@ addEventListener("keydown", e => {
   else if (k === "f" && enPC()) pantallaCompleta(!P.mFull);
   else if (k === "c" && enPC() && P.mFull) alternarLateral();
   else if (k === "m" && $("#mSec")) herramientaMedir(P.sHerr !== "medir");
-  else if (e.key === "Escape") { if (P.sHerr === "medir") herramientaMedir(false); else if (P.mFull && enPC()) pantallaCompleta(false); }
+  else if (e.key === "Escape") { if (P.sHerr === "medir") herramientaMedir(false); else if (P.mSel) quitarResaltado(); else if (P.mFull && enPC()) pantallaCompleta(false); }
 });
 const celdaSup = (x, r) => `${swTipo(x)}<b class="mono">${esc(x.codigo || "Sin código")}</b> ${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted small">· sin registro</span>'}<div class="muted small mn">${tipoTxt(x)}${esc(corta(x.nombre, 48))}</div>`;
 function dibujarListaModelo(vis) {
-  const box = $("#mLista"); if (!box) return;
-  if (!vis.length) { box.innerHTML = `<div class="card empty"><b>Aún no hay superficies de liberación</b>Sube con «Subir XML» la superficie que se exporta de Civil 3D por cada liberación. Si el nombre trae el código SKT-TOP, se enlaza solo con su registro.</div>`; return; }
-  const fil = vis.slice().sort((a, b) => (a.pk0 ?? 1e12) - (b.pk0 ?? 1e12) || natural(a.nombre, b.nombre)).map(x => { const r = registroDe(x.codigo); return `<tr data-sid="${esc(x.id)}" class="${S.panel.mSel === x.id ? "msel" : ""}"><td>${celdaSup(x, r)}</td><td class="num">${esc(rangoPk(x.pk0, x.pk1)) || "—"}</td><td class="num hm">${x.zMed.toFixed(2)}</td><td class="num">${fmtDz(x.dzMed)}</td><td class="num hm">${Math.round(x.area || 0).toLocaleString("es-PE")}</td></tr>`; });
-  box.innerHTML = `<div class="card section"><h2 style="margin-bottom:6px">Liberaciones en el modelo <span class="muted small">· ${vis.length}</span></h2><div class="mwrap"><table class="mtab"><thead><tr><th>Liberación</th><th class="num">Tramo</th><th class="num hm">Cota media</th><th class="num">Δz medio</th><th class="num hm">Área m²</th></tr></thead><tbody>${fil.join("")}</tbody></table></div></div>`;
+  const box = $("#mLista"); if (!box) return; const P = S.panel;
+  if (!vis.length) { box.innerHTML = P.mVer ? "" : `<div class="card empty"><b>Aún no hay liberaciones (XML)</b>Sube con «Subir XML» la superficie que se exporta de Civil 3D por cada liberación. Si el nombre trae el código SKT-TOP, se enlaza solo con su registro.</div>`; return; }
+  // Buscador y de PAG_LISTA en PAG_LISTA: con cientos de liberaciones la página no se hace interminable
+  const q = (P.mLq || "").trim().toLowerCase(), lim = P.mLver || PAG_LISTA;
+  const ord = vis.filter(x => !q || [x.codigo, x.nombre, nomTipoM(x.tipoId), x.capa].some(v => (v || "").toLowerCase().includes(q))).sort((a, b) => (a.pk0 ?? 1e12) - (b.pk0 ?? 1e12) || natural(a.nombre, b.nombre));
+  const fil = ord.slice(0, lim).map(x => { const r = registroDe(x.codigo); return `<tr data-sid="${esc(x.id)}" class="${P.mSel === x.id ? "msel" : ""}" title="Resaltar"><td>${celdaSup(x, r)}</td><td class="num">${esc(rangoPk(x.pk0, x.pk1)) || "—"}</td><td class="num hm">${x.zMed.toFixed(2)}</td><td class="num">${fmtDz(x.dzMed)}</td><td class="num hm">${Math.round(x.area || 0).toLocaleString("es-PE")}</td><td class="mted"><button type="button" class="mini" data-sed="${esc(x.id)}" data-f="le:${esc(x.id)}" aria-label="Editar datos de ${esc(x.codigo || x.nombre)}">Editar datos</button></td></tr>`; });
+  const resto = ord.length - lim;
+  box.innerHTML = `<div class="card section"><div class="mlis-h"><h2>${P.mVer ? "Liberaciones visibles" : "Liberaciones en el modelo"} <span class="muted small">· ${vis.length}</span></h2>${vis.length > 8 ? `<input type="search" id="mLq" placeholder="Buscar código, tipo o capa" value="${esc(P.mLq || "")}" aria-label="Buscar en la lista de liberaciones">` : ""}</div>
+    ${ord.length ? `<div class="mwrap"><table class="mtab"><thead><tr><th>Liberación</th><th class="num">PK</th><th class="num hm">Cota media</th><th class="num">Δz medio</th><th class="num hm">Área m²</th><th aria-label="Acciones"></th></tr></thead><tbody>${fil.join("")}</tbody></table></div>` : `<p class="muted small">Ninguna liberación coincide con «${esc(P.mLq)}».</p>`}
+    ${resto > 0 ? `<button type="button" class="btn-txt mlis-mas" data-lmas data-f="lmas">Ver ${Math.min(PAG_LISTA, resto)} más · quedan ${resto}</button>` : ""}</div>`;
 }
 
 /* ---------- Ejes de los frentes (para la planta) ---------- */
