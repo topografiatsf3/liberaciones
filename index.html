@@ -5799,9 +5799,25 @@ const grupoDe = (tipoId, capa) => (tipoId || "") + "|" + (capa || "").trim();
 const nomGrupo = g => { const [t, c] = g.split("|"); return (t ? nom(L.tipo(t)) : "Sin tipo") + (c ? " · " + c : ""); };
 function leerXml(texto) {
   const d = new DOMParser().parseFromString(texto, "application/xml");
-  if (d.getElementsByTagName("parsererror").length) throw new Error("no es un XML válido");
-  if (d.documentElement.localName !== "LandXML") throw new Error("no es un LandXML (expórtalo desde Civil 3D)");
+  if (d.getElementsByTagName("parsererror").length) throw new Error("no es un XML válido: el archivo puede estar incompleto o dañado (vuelve a exportarlo desde Civil 3D o a copiarlo, y súbelo otra vez)");
+  if (d.documentElement.localName !== "LandXML") throw new Error("no es un LandXML: en Civil 3D expórtalo con «Exportar a LandXML» (pestaña Salida) y súbelo otra vez");
   return d;
+}
+// Texto del archivo respetando su codificación: el BOM o la que declara <?xml encoding="…"?> (Civil 3D a veces guarda en ISO-8859-1); sin nada, UTF-8
+async function textoXml(file) {
+  const b = new Uint8Array(await file.arrayBuffer()), dec = (e, fatal) => new TextDecoder(e, { fatal }).decode(b);
+  if (b[0] === 0xFF && b[1] === 0xFE) return dec("utf-16le");
+  if (b[0] === 0xFE && b[1] === 0xFF) return dec("utf-16be");
+  if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return dec("utf-8");
+  const cab = new TextDecoder("latin1").decode(b.subarray(0, 200)), enc = (cab.match(/^\s*<\?xml[^>]*encoding\s*=\s*["']([\w.:-]+)["']/i) || [])[1] || "utf-8";
+  try { return dec(enc, true); } catch (_) { return dec("windows-1252"); } // codificación desconocida o bytes que no son UTF-8
+}
+// Unidad lineal del LandXML (<Units><Imperial linearUnit="USSurveyFoot"/> o <Metric linearUnit="meter"/>, LandXML 1.2): factor a metros y, si no es metro, su nombre
+const UNID_XML = { meter: [1], metre: [1], centimeter: [.01, "centímetros"], millimeter: [.001, "milímetros"], kilometer: [1000, "kilómetros"], foot: [.3048, "pies"], ussurveyfoot: [1200 / 3937, "pies (topográficos de EE. UU.)"], inch: [.0254, "pulgadas"], mile: [1609.344, "millas"] };
+function unidadXml(d) {
+  const h = xUno(xUno(d.documentElement, "Units"), "Imperial") || xUno(xUno(d.documentElement, "Units"), "Metric"); if (!h) return { f: 1, etiqueta: "" };
+  const u = UNID_XML[(h.getAttribute("linearUnit") || "").toLowerCase()] || (h.localName === "Imperial" ? UNID_XML.foot : UNID_XML.meter);
+  return { f: u[0], etiqueta: u[1] || "" };
 }
 // Douglas-Peucker: quita puntos que no cambian la forma (menos datos, mismo dibujo)
 function dp(pts, tol) {
@@ -5856,17 +5872,17 @@ function seccionesDeXml(al) {
   }
   return out.sort((a, b) => a.sta - b.sta);
 }
-// Proyecta un punto (Este, Norte) sobre el eje → [progresiva, desfase (+ a la derecha), distancia]
+// Proyecta un punto (Este, Norte) sobre el eje → [progresiva, desfase (+ a la derecha), distancia, m que pasa del final (+) o del inicio (−) del eje; 0 si cae dentro]
 function proyector(eje) {
   const g = [];
   for (let i = 1; i < eje.length; i++) { const a = eje[i - 1], b = eje[i], dx = b[1] - a[1], dy = b[2] - a[2], largo = Math.hypot(dx, dy); if (largo > 1e-9) g.push([a[0], a[1], a[2], dx / largo, dy / largo, largo, b[0] - a[0]]); }
   return (E, N) => {
-    let best = Infinity, s = 0, o = 0;
+    let best = Infinity, s = 0, o = 0, pasa = 0;
     for (const q of g) {
-      const px = E - q[1], py = N - q[2], t = Math.max(0, Math.min(q[5], px * q[3] + py * q[4])), qx = px - q[3] * t, qy = py - q[4] * t, d = qx * qx + qy * qy;
-      if (d < best) { best = d; s = q[0] + t / q[5] * q[6]; o = px * q[4] - py * q[3]; }
+      const px = E - q[1], py = N - q[2], tr = px * q[3] + py * q[4], t = Math.max(0, Math.min(q[5], tr)), qx = px - q[3] * t, qy = py - q[4] * t, d = qx * qx + qy * qy;
+      if (d < best) { best = d; s = q[0] + t / q[5] * q[6]; o = px * q[4] - py * q[3]; pasa = q === g[g.length - 1] && tr > q[5] ? tr - q[5] : q === g[0] && tr < 0 ? tr : 0; }
     }
-    return [s, o, Math.sqrt(best)];
+    return [s, o, Math.sqrt(best), pasa];
   };
 }
 
@@ -5978,8 +5994,8 @@ function compararDiseno(mod, pts) {
 
 /* Superficie TIN de una liberación → huella (en progresiva/desfase), cortes en las secciones del modelo y comparación con el diseño */
 function leerTin(sEl) {
-  const def = xUno(sEl, "Definition"), id = new Map(), P = [], F = [];
-  for (const p of xHijos(xUno(def, "Pnts"), "P")) { const v = nums(p.textContent); if (v.length >= 3) { id.set(p.getAttribute("id"), P.length); P.push([v[1], v[0], v[2]]); } }
+  const def = xUno(sEl, "Definition"), id = new Map(), P = [], F = [], k = unidadXml(sEl.ownerDocument).f; // todo a metros
+  for (const p of xHijos(xUno(def, "Pnts"), "P")) { const v = nums(p.textContent); if (v.length >= 3) { id.set(p.getAttribute("id"), P.length); P.push([v[1] * k, v[0] * k, v[2] * k]); } }
   for (const f of xHijos(xUno(def, "Faces"), "F")) { if (f.getAttribute("i") === "1") continue; const t = f.textContent.trim().split(/\s+/).map(k => id.get(k)); if (t.length === 3 && t.every(x => x != null)) F.push(t); }
   return { P, F };
 }
@@ -6035,25 +6051,43 @@ function simplificarBorde(b) {
 }
 // Nota para una superficie guardada sin progresiva por estar lejos del eje (dEje); vacía si no es el caso
 const avisoLejos = (x, subId, alEntregar) => x.dEje ? `Está a ${x.dEje.toLocaleString("es-PE")} m del eje del frente ${L.sub(subId)?.nombre || ""}: se guarda sin progresiva ni cortes de sección. ${alEntregar ? "Si la liberación es de otro frente, corrige el frente del registro antes de entregar." : "Si es de otro frente, súbela desde el Modelo 2D de ese frente."}` : "";
+// Puntos (Este, Norte) donde ya hay algo subido del frente (superficies y bases): referencia para notar coordenadas invertidas cuando no hay eje
+function refsFrente(subId) {
+  const r = []; (MOD.sup[subId] || new Map()).forEach(x => x.bordeEN?.[0] && r.push(x.bordeEN[0])); (MOD.bases[subId] || new Map()).forEach(b => b.anillos?.[0]?.[0] && r.push(b.anillos[0][0]));
+  return r;
+}
+const INVERTIDAS = "las coordenadas parecen venir como Este, Norte: en Civil 3D exporta el LandXML normal (Norte, Este) y vuelve a subirlo";
+// Notas de aviso de una superficie (para la vista previa y el diálogo de entrega): la de «lejos del eje» y las de `avisos`
+const avisosSup = (x, subId, alEntregar) => [avisoLejos(x, subId, alEntregar), ...(x.avisos || [])].filter(Boolean);
 function supDesdeTin(sEl, subId, mod) {
-  const nombre = (sEl.getAttribute("name") || "Superficie").trim();
-  const { P, F } = leerTin(sEl); if (P.length < 3) throw new Error(`«${nombre}» no tiene puntos`);
+  const nombre = (sEl.getAttribute("name") || "Superficie").trim(), avisos = [], un = unidadXml(sEl.ownerDocument);
+  const { P, F } = leerTin(sEl); if (P.length < 3) throw new Error(`«${nombre}» no trae puntos suficientes (hacen falta al menos 3; las líneas de quiebre solas no sirven): en Civil 3D exporta la superficie a LandXML con sus puntos y triángulos, y súbela otra vez`);
+  if (un.etiqueta) avisos.push(`El XML viene en ${un.etiqueta}: se convirtió a metros.`);
   // Contorno en coordenadas reales (no necesita eje)
   let bordeEN = F.length ? bordeTin(P, F) : []; if (bordeEN.length < 3) bordeEN = casco(P.map(p => [p[0], p[1]]));
+  // Área: la de los triángulos; sin triángulos, la del casco (misma regla con o sin eje)
+  let area = 0; F.forEach(([a, b, c]) => { area += Math.abs((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1])) / 2; });
+  if (!F.length) { area = Math.abs(areaAnillo(bordeEN)); avisos.push("No trae triángulos: se guarda solo el contorno, sin cortes de sección. En Civil 3D exporta la superficie con sus caras."); }
+  else if (area < 0.1) avisos.push("Casi no tiene área en planta (parece una superficie vertical): no tendrá cortes de sección. Revisa que sea la superficie correcta.");
   bordeEN = simplificarBorde(bordeEN);
   const enPlano = bordeEN.flatMap(q => [r2(q[0]), r2(q[1])]);
-  const eje = puntosEje(subId), pr = eje && proyector(eje), Q = pr && P.map(([E, N, z]) => { const [s, o, d] = pr(E, N); return [s, o, d, z]; });
+  const eje = puntosEje(subId), pr = eje && proyector(eje), Q = pr && P.map(([E, N, z]) => { const [s, o, d, pasa] = pr(E, N); return [s, o, d, z, pasa]; });
   // Una superficie lejos del eje (más de la mitad de sus puntos a más de 250 m: una estructura aparte) no se rechaza: se guarda como la de un frente sin eje
   const lejos = Q && Q.filter(q => q[2] > 250).length > Q.length / 2;
-  let area = 0; F.forEach(([a, b, c]) => { area += Math.abs((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1])) / 2; });
+  // Pero si al cambiar Este por Norte cae sobre el eje, no es una estructura aparte: el archivo viene con las coordenadas al revés y se rechaza (corregirla sola sería adivinar)
+  if (lejos && P.filter(p => pr(p[1], p[0])[2] <= 250).length > P.length / 2) throw new Error(`«${nombre}»: ${INVERTIDAS}`);
+  // Sin eje no se puede saber; si el frente ya tiene algo subido, se compara con eso (muy lejos tal cual y cerca al cambiarlas)
+  if (!Q) { const rf = refsFrente(subId), dm = (x, y) => Math.min(...rf.map(r => Math.hypot(r[0] - x, r[1] - y))); if (rf.length && dm(P[0][0], P[0][1]) > 20000 && dm(P[0][1], P[0][0]) < 2000) throw new Error(`«${nombre}»: ${INVERTIDAS}`); }
   if (!Q || lejos) {
-    if (!F.length) area = Math.abs(areaAnillo(bordeEN));
     const [zMin, zMax, zMed] = mm(P.map(p => p[2])), ds = lejos ? Q.map(q => q[2]).sort((a, b) => a - b) : [];
     return { id: idSup(subId, nombre), subId, nombre, codigo: codigoDe(nombre), pk0: null, pk1: null, oMin: null, oMax: null,
       zMed: r3(zMed), zMin: r3(zMin), zMax: r3(zMax), area: Math.round(area * 10) / 10, supRef: "", dzMed: null, dzMin: null, dzMax: null,
-      borde: [], bordeEN: enPlano, cs: [], origen: "tin", puntos: P.length, ...(lejos ? { dEje: Math.round(ds[ds.length >> 1]) } : {}) };
+      borde: [], bordeEN: enPlano, cs: [], origen: "tin", puntos: P.length, avisos, ...(lejos ? { dEje: Math.round(ds[ds.length >> 1]) } : {}) };
   }
-  const [pk0, pk1] = mm(Q.map(q => q[0])), [oMin, oMax] = mm(Q.map(q => q[1])), [zMin, zMax, zMed] = mm(Q.map(q => q[3]));
+  const [pk0, pk1] = mm(Q.map(q => q[0])), [oMin, oMax] = mm(Q.map(q => q[1])), [zMin, zMax, zMed] = mm(Q.map(q => q[3])), [pasaIni, pasaFin] = mm(Q.map(q => q[4]));
+  // La progresiva se recorta al eje: se avisa del tramo que queda fuera
+  if (pasaFin > 1) avisos.push(`Pasa del final del eje: el tramo PK ${rangoPk(eje[eje.length - 1][0], eje[eje.length - 1][0] + pasaFin)} queda fuera del eje y la progresiva se recortó a ${fmtPk(pk1)}.`);
+  if (pasaIni < -1) avisos.push(`Empieza antes del inicio del eje: el tramo PK ${rangoPk(eje[0][0] + pasaIni, eje[0][0])} queda fuera del eje y la progresiva se recortó a ${fmtPk(pk0)}.`);
   let borde = F.length ? bordeTin(Q, F) : []; if (borde.length < 3) borde = casco(Q.map(q => [q[0], q[1]]));
   borde = simplificarBorde(borde);
   const cs = [];
@@ -6062,7 +6096,7 @@ function supDesdeTin(sEl, subId, mod) {
   return { id: idSup(subId, nombre), subId, nombre, codigo: codigoDe(nombre), pk0: r2(pk0), pk1: r2(pk1), oMin: r2(oMin), oMax: r2(oMax),
     zMed: r3(zMed), zMin: r3(zMin), zMax: r3(zMax), area: Math.round(area * 10) / 10,
     supRef: cmp?.supRef || "", dzMed: cmp?.dzMed ?? null, dzMin: cmp?.dzMin ?? null, dzMax: cmp?.dzMax ?? null,
-    borde: borde.flatMap(q => [r2(q[0]), r2(q[1])]), bordeEN: enPlano, cs, origen: "tin", puntos: P.length };
+    borde: borde.flatMap(q => [r2(q[0]), r2(q[1])]), bordeEN: enPlano, cs, origen: "tin", puntos: P.length, avisos };
 }
 // Liberación que ya viene cortada en las secciones del XML del eje (sin la superficie completa)
 function supDesdeSecciones(nombre, porSta, subId, mod) {
@@ -6086,21 +6120,33 @@ function registroDe(codigo) { return codigo ? S.panelDatos.find(r => r.numero ==
 function tipoSugerido(n) { const t = String(n); if (/(\bF|filtro\s*)1\b|F1_/i.test(t)) return "filtro1"; if (/(\bF|filtro\s*)2\b|F2_/i.test(t)) return "filtro2"; if (/transici/i.test(t)) return "transicion"; if (/STN/i.test(t)) return "stn"; return ls.get("lib.modTipo", ""); }
 
 /* --- Subir XML: el del eje (alineamiento + secciones) o las superficies de las liberaciones --- */
+// Diálogo (no desaparece solo) con todo lo que no se pudo leer; espera a que se cierre para seguir con lo que sí se leyó
+function avisarErrores(errores) {
+  if (!errores.length) return Promise.resolve();
+  return new Promise(res => dialogo(errores.length === 1 ? "No se pudo subir un archivo" : `No se pudieron subir ${errores.length} archivos`,
+    `<div class="xml-err">${errores.map(e => `<p><b>${esc(e.archivo)}</b>: ${esc(e.msg)}</p>`).join("")}</div>`, () => {}, "Entendido", { sinFoco: true, alCerrar: () => res() }));
+}
 async function subirXmlModelo(files) {
   const subId = S.panel.subId, sub = L.sub(subId);
-  const leidos = [];
-  for (const f of files) { try { leidos.push({ f, d: leerXml(await f.text()) }); } catch (e) { toast(`${f.name}: ${e.message}`, "bad"); } }
-  if (!leidos.length) return;
+  const leidos = [], errores = [];
+  for (const f of files) { try { leidos.push({ f, d: leerXml(await textoXml(f)) }); } catch (e) { errores.push({ archivo: f.name, msg: e.message }); } }
   const conEje = leidos.filter(x => xTodos(x.d, "Alignment").length);
-  if (conEje.length) { if (leidos.length > 1) toast("El XML del eje se sube solo; las superficies, después.", "bad"); else prevModelo(conEje[0].f, conEje[0].d, subId, sub); return; }
-  const mod = MOD.secc[subId] || null, nuevas = [], errores = [];
+  if (conEje.length) {
+    await avisarErrores(errores);
+    if (leidos.length > 1) toast("El XML del eje se sube solo; las superficies, después.", "bad"); else prevModelo(conEje[0].f, conEje[0].d, subId, sub);
+    return;
+  }
+  const mod = MOD.secc[subId] || null, nuevas = [];
   for (const { f, d } of leidos) for (const s of xTodos(d, "Surface")) {
     if (!xUno(s, "Definition")) continue;
-    try { nuevas.push({ ...supDesdeTin(s, subId, mod), archivo: f.name }); } catch (e) { errores.push(e.message); }
+    try { nuevas.push({ ...supDesdeTin(s, subId, mod), archivo: f.name }); } catch (e) { errores.push({ archivo: f.name, msg: e.message }); }
   }
-  // Un solo archivo sin superficies pero con un contorno cerrado (borde, parcela, línea característica): es la base de una capa
-  if (!nuevas.length && leidos.length === 1) { let an = []; try { an = baseDeXml(leidos[0].d); } catch (_) {} if (an.length) { subirBase(leidos[0].f, leidos[0].d); return; } }
-  if (errores.length) toast(errores[0], "bad");
+  await avisarErrores(errores);
+  if (!leidos.length) return;
+  // Un solo archivo sin superficies pero con un contorno cerrado (borde, parcela, línea característica): es la base de una capa.
+  // Nunca si alguna superficie (o el archivo) trae código de liberación: una liberación que falla no puede acabar guardada como el 100 % de la capa
+  const conCodigo = leidos.some(x => codigoDe(x.f.name) || xTodos(x.d, "Surface").some(s => codigoDe(s.getAttribute("name") || "")));
+  if (!nuevas.length && leidos.length === 1 && !conCodigo) { let an = []; try { an = baseDeXml(leidos[0].d); } catch (_) {} if (an.length) { subirBase(leidos[0].f, leidos[0].d); return; } }
   if (!nuevas.length) { if (!errores.length) toast("El archivo no tiene superficies (TIN), un borde cerrado ni un eje.", "bad"); return; }
   // Una superficie suelta puede ser el 100 % de una capa o una liberación: se pregunta
   if (leidos.length === 1 && nuevas.length === 1 && !nuevas[0].codigo) {
@@ -6119,8 +6165,9 @@ function prevModelo(file, d, subId, sub) {
   const cuenta = new Map(); secs.forEach(s => s.sups.forEach(x => cuenta.set(x.nombre, (cuenta.get(x.nombre) || 0) + 1)));
   const lista = [...cuenta.entries()].map(([n, c]) => ({ n, c, k: claseSup(n) }));
   const previo = MOD.secc[subId], hayEje = !!S.ejes[subId];
-  const fuera = sub && sub.pkMax != null && eje[eje.length - 1][0] > sub.pkMax + 50;
+  const fuera = sub && sub.pkMax != null && eje[eje.length - 1][0] > sub.pkMax + 50, nSup = xTodos(d, "Surface").filter(x => xUno(x, "Definition")).length;
   const html = `<p class="dlg-p">Eje <b>${esc(al.getAttribute("name") || "")}</b> · PK ${fmtPk(eje[0][0])} a ${fmtPk(eje[eje.length - 1][0])} · ${secs.length} secciones. Se guarda en <b>${esc(sub?.nombre || "")}</b>.</p>
+    ${nSup ? `<p class="dlg-p aviso">El archivo también trae ${nSup} ${nSup === 1 ? "superficie" : "superficies"} (TIN): no se suben junto con el eje. Súbelas después de guardar el eje.</p>` : ""}
     ${fuera ? `<p class="dlg-p aviso">El eje llega a ${fmtPk(eje[eje.length - 1][0])} y este frente termina en ${fmtPk(sub.pkMax)}. Revisa que sea el frente correcto.</p>` : ""}
     ${previo || hayEje ? `<p class="dlg-p aviso">Reemplaza ${previo ? `el modelo actual (${esc(previo.nombre || "")})` : "el eje actual de la planta"}. Las superficies de liberación ya subidas se quedan.</p>` : ""}
     <p class="muted small" style="margin:0 0 6px">Indica qué es cada superficie. Las de diseño son la referencia; las de liberación se suman al avance.</p>
@@ -6165,7 +6212,7 @@ function prevSuperficies(nuevas, subId) {
     return `<div class="mprev-c">
       <div class="mprev-h"><b>${esc(x.nombre)}</b>${res[x.id] ? '<span class="st OB">Reemplaza la que ya está</span>' : ""}</div>
       <div class="muted small mono">${x.pk0 != null ? `PK ${esc(rangoPk(x.pk0, x.pk1))} · ` : "Sin eje: se ubica por sus coordenadas · "}cota ${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · ${Math.round(x.area).toLocaleString("es-PE")} m²${x.pk0 != null ? ` · ${x.cs.length} ${x.cs.length === 1 ? "sección" : "secciones"}` : ""}${x.supRef ? ` · Δz ${fmtDz(x.dzMed)} vs ${esc(x.supRef)}` : ""}</div>
-      ${x.dEje ? `<p class="dlg-p aviso">${esc(avisoLejos(x, subId))}</p>` : ""}
+      ${avisosSup(x, subId).map(t => `<p class="dlg-p aviso">${esc(t)}</p>`).join("")}
       <div class="muted small">${x.codigo ? (r ? `${esc(x.codigo)}: registro ${esc(ESTADOS[r.estado] || r.estado)}` : `${esc(x.codigo)}: no hay registro con ese código en este frente`) : "Sin código SKT-TOP en el nombre"}</div>
       <div class="grid g3"><div class="f"><label for="pk${i}">Código</label><input id="pk${i}" name="k${i}" class="mono" value="${esc(x.codigo)}" placeholder="SKT-TOP-…"></div>
       <div class="f"><label for="pt${i}">Tipo</label><select id="pt${i}" name="t${i}"><option value="">Sin tipo</option>${tipos.map(y => `<option value="${esc(y.id)}" ${y.id === t ? "selected" : ""}>${esc(y.nombre)}</option>`).join("")}</select></div>
@@ -6183,7 +6230,7 @@ async function guardarSuperficies(lst, subId, msg) {
     for (let i = 0; i < lst.length; i += 200) {
       const b = writeBatch(db), r = {};
       lst.slice(i, i + 200).forEach(x => {
-        const { id: _id, ...resto } = x, v = (res[x.id]?.[12] || 0) + 1, d = { ...resto, grupo: grupoDe(x.tipoId, x.capa), v, fecha: Date.now(), ...sello() };
+        const { id: _id, avisos: _av, ...resto } = x, v = (res[x.id]?.[12] || 0) + 1, d = { ...resto, grupo: grupoDe(x.tipoId, x.capa), v, fecha: Date.now(), ...sello() };
         b.set(doc(db, "superficies", x.id), d); r[x.id] = supCompacto(d); res[x.id] = r[x.id]; mapa.set(x.id, decSup(x.id, d));
       });
       b.set(doc(db, "superficiesRes", subId), { r }, { merge: true });
@@ -6331,6 +6378,7 @@ function baseDeXml(d) {
     if (F.length) buclesTin(F).forEach(l => rings.push(l.map(i => [P[i][0], P[i][1]])));
     else rings.push(casco(P.map(p => [p[0], p[1]])));
   }
+  const deTin = rings.length > 0;
   if (!rings.length) {
     const tags = ["Parcel", "PlanFeature", "Boundary", "Breakline", "Contour"];
     for (const t of tags) for (const el of xTodos(d, t)) {
@@ -6352,13 +6400,14 @@ function baseDeXml(d) {
       if (pl) { const v = nums(pl.textContent), st = pl.localName === "PntList3D" ? 3 : 2, r = []; for (let i = 0; i + 1 < v.length; i += st) r.push([v[i + 1], v[i]]); if (r.length > 2) rings.push(r); }
     }
   }
+  const k = unidadXml(d).f; if (!deTin && k !== 1) rings.forEach(r => r.forEach(p => { p[0] *= k; p[1] *= k; })); // los TIN ya vienen en metros desde leerTin
   const limpios = rings.map(r => { const q = r.filter((p, i) => !i || Math.hypot(p[0] - r[i - 1][0], p[1] - r[i - 1][1]) > 1e-3); if (q.length > 3 && Math.hypot(q[0][0] - q[q.length - 1][0], q[0][1] - q[q.length - 1][1]) < 1e-3) q.pop(); return q; });
   return ordenarAnillos(limpios).map(r => { let tol = 0.05, x = simplificarBorde(r); while (x.length > 1500 && tol < 5) { tol *= 2; x = dp(r.concat([r[0]]), tol).slice(0, -1); } return x; });
 }
 async function subirBase(file, xml) {
   const P = S.panel, subId = P.subId;
   let an;
-  try { an = baseDeXml(xml || leerXml(await file.text())); } catch (e) { toast(`${file.name}: ${e.message}`, "bad"); return; }
+  try { an = baseDeXml(xml || leerXml(await textoXml(file))); } catch (e) { toast(`${file.name}: ${e.message}`, "bad"); return; }
   if (!an.length) { toast("El XML no tiene una superficie ni un contorno cerrado.", "bad"); return; }
   const area = areaBase(an);
   const eje = puntosEje(subId); let lejos = false;
