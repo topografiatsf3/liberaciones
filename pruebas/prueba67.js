@@ -1,7 +1,7 @@
 // Entregar a Calidad con el XML: los casos de la auditoría (pruebas/datos/xml-casos, LEEME.txt) por el diálogo de entrega.
 //  · A2 código tolerante: «SKT_TOP_02686», «SKT TOP 02686», «skt-top-2686», «SKT–TOP–02686», «SKT-TOP 02686», pegado, «(1)»; «T0P» se rechaza con pista
 //  · A1 código fuera del nombre: en el nombre del archivo (c07), en la descripción (c09); sin código, una sola superficie y una sola liberación (c08): aviso y «Quitar»
-//  · A3 dos códigos en un nombre (c06 de una; c48 en grupo: vale para las dos y se guarda una sola superficie)
+//  · A3 dos códigos en un nombre (c06 de una; c48 en grupo: vale para las dos y se guarda una superficie por liberación; en entregas separadas y de capas distintas ninguna pisa a la otra)
 //  · A4 en grupo con una sin XML: «Entregar las 2 que tienen XML»; la otra sigue «En proceso»
 //  · B1 una superficie por código (c04 y luego c47: «Reemplaza a …») y «Quitar»; un registro de dron con dos códigos lleva una por código
 //  · C2 varias superficies en un archivo (c24): las sin código se ignoran sin error
@@ -51,10 +51,11 @@ const supsDe = (st, rid) => Object.entries(st).filter(([k, v]) => k.startsWith('
   await p.goto(URL);
   const regs = { ep1: 'SKT-TOP-02686', ep2: 'SKT-TOP-02688', ep3: 'SKT-TOP-02689', ep4: 'SKT-TOP-02690', ep5: 'SKT-TOP-02691', ep6: 'SKT-TOP-02692' };
   const datos = Object.fromEntries(Object.entries(regs).map(([id, n]) => ['liberaciones/' + id, lib(id, n)]));
+  datos['liberaciones/ep7'] = lib('ep7', 'SKT-TOP-02693'); datos['liberaciones/ep8'] = lib('ep8', 'SKT-TOP-02694', { capa: 'Capa 12' });
   datos['liberaciones/dr1'] = lib('dr1', 'SKT-TOP-02700', { protocolos: [{ id: 'p1', numero: 'SKT-TOP-02700', nombre: 'Zona 1' }, { id: 'p2', numero: 'SKT-TOP-02701', nombre: 'Zona 2' }] });
   await p.evaluate(([A, d]) => {
     localStorage.clear();
-    localStorage.setItem('__fakeDB', JSON.stringify({ 'capas/pp-oeste': { tipos: { filtro1: { capas: [{ nombre: 'Capa 11' }], noAplica: [] } } },
+    localStorage.setItem('__fakeDB', JSON.stringify({ 'capas/pp-oeste': { tipos: { filtro1: { capas: [{ nombre: 'Capa 11' }, { nombre: 'Capa 12' }], noAplica: [] } } },
       'usuarios/gabinete@gmail.com': { nombre: 'Gabinete Prueba', rol: 'gabinete', activo: true }, ...d }));
     localStorage.setItem('__fakeUser', JSON.stringify(A)); localStorage.setItem('lib.panelSub', JSON.stringify('pp-oeste')); localStorage.setItem('lib.panelVista', JSON.stringify('modelo'));
   }, [ADMIN, datos]);
@@ -148,9 +149,20 @@ const supsDe = (st, rid) => Object.entries(st).filter(([k, v]) => k.startsWith('
   let st = await store(p);
   const x1 = st['liberaciones/ep1'].xmlEntrega, x2 = st['liberaciones/ep2'].xmlEntrega;
   ok(st['liberaciones/ep3'].estado === 'EP' && !st['liberaciones/ep3'].xmlEntrega, 'SKT-TOP-02689 sigue «En proceso» y sin XML');
-  ok(x1.length === 1 && x2.length === 1 && x1[0].codigo === 'SKT-TOP-02686' && x2[0].codigo === 'SKT-TOP-02688' && x1[0].archivo === 'c48-dos-codigos-grupo.xml' && x1[0].supId && x1[0].supId === x2[0].supId, 'cada una guarda su código y apuntan a la misma superficie');
-  const s48 = Object.keys(st).filter(k => k.startsWith('superficies/') && /zona-skt-top-02686-skt-top-02688/.test(k));
-  ok(s48.length === 1 && st[s48[0]].codigo === 'SKT-TOP-02686' && st[s48[0]].area > 0, 'la superficie de c48 se guarda una sola vez (su área no cuenta doble)');
+  ok(x1.length === 1 && x2.length === 1 && x1[0].codigo === 'SKT-TOP-02686' && x2[0].codigo === 'SKT-TOP-02688' && x1[0].archivo === 'c48-dos-codigos-grupo.xml' && x1[0].supId && x2[0].supId && x1[0].supId !== x2[0].supId, 'cada una guarda su código y apunta a su propia superficie');
+  const s1 = supsDe(st, 'ep1'), s2 = supsDe(st, 'ep2');
+  ok(s1.length === 1 && s2.length === 1 && s1[0][0] === 'superficies/' + x1[0].supId && s2[0][0] === 'superficies/' + x2[0].supId && s1[0][1].codigo === 'SKT-TOP-02686' && s2[0][1].codigo === 'SKT-TOP-02688' && s1[0][1].area > 0 && s2[0][1].area > 0, 'c48: un documento de superficie por liberación, cada uno con su código y su liberacionId');
+
+  // 2b. Lo mismo en entregas separadas y de capas distintas: la segunda no pisa a la primera
+  await abrir(p, 'ep7');
+  const c48b = { name: 'c48-b.xml', mimeType: 'application/xml', buffer: Buffer.from(C('c48-dos-codigos-grupo.xml').buffer.toString().replace(/02686/g, '02693').replace(/02688/g, '02694')) };
+  await subir(p, c48b); await p.waitForSelector('.dlg.on .xml-ok');
+  await p.click('.dlg.on [type=submit]'); await esperarEstado(p, ['ep7'], 'EC'); await p.waitForSelector('.dlg.on', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await abrir(p, 'ep8'); await subir(p, c48b); await p.waitForSelector('.dlg.on .xml-ok');
+  await p.click('.dlg.on [type=submit]'); await esperarEstado(p, ['ep8'], 'EC'); await p.waitForSelector('.dlg.on', { state: 'detached', timeout: 10000 }).catch(() => {});
+  st = await store(p); const s7 = supsDe(st, 'ep7'), s8 = supsDe(st, 'ep8'), y7 = st['liberaciones/ep7'].xmlEntrega[0], y8 = st['liberaciones/ep8'].xmlEntrega[0];
+  ok(s7.length === 1 && s8.length === 1 && y7.supId !== y8.supId && s7[0][0] === 'superficies/' + y7.supId && s8[0][0] === 'superficies/' + y8.supId, 'entregas separadas: dos superficies, cada registro apunta a la suya');
+  ok(s7[0][1].codigo === 'SKT-TOP-02693' && s7[0][1].capa === 'Capa 11' && s7[0][1].area > 0 && s8[0][1].codigo === 'SKT-TOP-02694' && s8[0][1].capa === 'Capa 12' && y7.grupo !== y8.grupo, 'la primera conserva su código, su capa (' + s7[0][1].capa + ') y su área tras entregar la segunda (capa ' + s8[0][1].capa + ')');
 
   // 3. B5: se guarda la superficie y falla el registro
   await abrir(p, 'ep3');

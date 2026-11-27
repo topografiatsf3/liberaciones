@@ -2194,7 +2194,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.48.2";
+const VERSION_APP = "1.49.0";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -6065,11 +6065,6 @@ function simplificarBorde(b) {
 }
 // Nota para una superficie guardada sin progresiva por estar lejos del eje (dEje); vacía si no es el caso
 const avisoLejos = (x, subId, alEntregar) => x.dEje ? `Está a ${x.dEje.toLocaleString("es-PE")} m del eje del frente ${L.sub(subId)?.nombre || ""}: se guarda sin progresiva ni cortes de sección. ${alEntregar ? "Si la liberación es de otro frente, corrige el frente del registro antes de entregar." : "Si es de otro frente, súbela desde el Modelo 2D de ese frente."}` : "";
-// Puntos (Este, Norte) donde ya hay algo subido del frente (superficies y bases): referencia para notar coordenadas invertidas cuando no hay eje
-function refsFrente(subId) {
-  const r = []; (MOD.sup[subId] || new Map()).forEach(x => x.bordeEN?.[0] && r.push(x.bordeEN[0])); (MOD.bases[subId] || new Map()).forEach(b => b.anillos?.[0]?.[0] && r.push(b.anillos[0][0]));
-  return r;
-}
 const INVERTIDAS = "las coordenadas parecen venir como Este, Norte: en Civil 3D exporta el LandXML normal (Norte, Este) y vuelve a subirlo";
 // Notas de aviso de una superficie (para la vista previa y el diálogo de entrega): la de «lejos del eje» y las de `avisos`
 const avisosSup = (x, subId, alEntregar) => [avisoLejos(x, subId, alEntregar), ...(x.avisos || [])].filter(Boolean);
@@ -6085,13 +6080,13 @@ function supDesdeTin(sEl, subId, mod) {
   else if (area < 0.1) avisos.push("Casi no tiene área en planta (parece una superficie vertical): no tendrá cortes de sección. Revisa que sea la superficie correcta.");
   bordeEN = simplificarBorde(bordeEN);
   const enPlano = bordeEN.flatMap(q => [r2(q[0]), r2(q[1])]);
+  // Sin eje (o con él): en UTM del hemisferio sur el Norte es de 7 cifras y el Este de 6; si en más de la mitad de los puntos vienen al revés, el archivo trae Este, Norte. Con coordenadas locales no dice nada
+  if (P.filter(p => p[0] >= 1e6 && p[1] >= 1e5 && p[1] < 1e6).length > P.length / 2) throw new Error(`«${nombre}»: ${INVERTIDAS}`);
   const eje = puntosEje(subId), pr = eje && proyector(eje), Q = pr && P.map(([E, N, z]) => { const [s, o, d, pasa] = pr(E, N); return [s, o, d, z, pasa]; });
   // Una superficie lejos del eje (más de la mitad de sus puntos a más de 250 m: una estructura aparte) no se rechaza: se guarda como la de un frente sin eje
   const lejos = Q && Q.filter(q => q[2] > 250).length > Q.length / 2;
   // Pero si al cambiar Este por Norte cae sobre el eje, no es una estructura aparte: el archivo viene con las coordenadas al revés y se rechaza (corregirla sola sería adivinar)
   if (lejos && P.filter(p => pr(p[1], p[0])[2] <= 250).length > P.length / 2) throw new Error(`«${nombre}»: ${INVERTIDAS}`);
-  // Sin eje no se puede saber; si el frente ya tiene algo subido, se compara con eso (muy lejos tal cual y cerca al cambiarlas)
-  if (!Q) { const rf = refsFrente(subId), dm = (x, y) => Math.min(...rf.map(r => Math.hypot(r[0] - x, r[1] - y))); if (rf.length && dm(P[0][0], P[0][1]) > 20000 && dm(P[0][1], P[0][0]) < 2000) throw new Error(`«${nombre}»: ${INVERTIDAS}`); }
   if (!Q || lejos) {
     const [zMin, zMax, zMed] = mm(P.map(p => p[2])), ds = lejos ? Q.map(q => q[2]).sort((a, b) => a - b) : [];
     return { id: idSup(subId, nombre), subId, nombre, codigo: codigoDe(nombre), pk0: null, pk1: null, oMin: null, oMax: null,
@@ -6161,7 +6156,12 @@ async function subirXmlModelo(files) {
   // Nunca si alguna superficie (o el archivo) trae código de liberación: una liberación que falla no puede acabar guardada como el 100 % de la capa
   const conCodigo = leidos.some(x => codigoDe(x.f.name) || xTodos(x.d, "Surface").some(s => codigoDe(s.getAttribute("name") || "")));
   if (!nuevas.length && leidos.length === 1 && !conCodigo) { let an = []; try { an = baseDeXml(leidos[0].d); } catch (_) {} if (an.length) { subirBase(leidos[0].f, leidos[0].d); return; } }
-  if (!nuevas.length) { if (!errores.length) toast("El archivo no tiene superficies (TIN), un borde cerrado ni un eje.", "bad"); return; }
+  if (!nuevas.length) {
+    if (errores.length) return;
+    // Si el archivo traía un borde pero se descartó por el código, la razón es el código, no el contorno
+    const cod = conCodigo && leidos.length === 1 && (codigoDe(leidos[0].f.name) || leidos[0].d && xTodos(leidos[0].d, "Surface").map(s => codigoDe(s.getAttribute("name") || "")).find(Boolean)); let an = []; if (cod) try { an = baseDeXml(leidos[0].d); } catch (_) {}
+    toast(an.length ? `El archivo trae el código ${cod} en el nombre: se trata como liberación, no como base de la capa. Si es la base, quítale el código al nombre.` : "El archivo no tiene superficies (TIN), un borde cerrado ni un eje.", "bad"); return;
+  }
   // Una superficie suelta puede ser el 100 % de una capa o una liberación: se pregunta
   if (leidos.length === 1 && nuevas.length === 1 && !nuevas[0].codigo) {
     const pareceBase = /base|borde|l[ií]mite|contorno|total|dise[nñ]o/i.test(nuevas[0].nombre + " " + leidos[0].f.name);
@@ -7790,7 +7790,10 @@ async function xmlParaEntrega(files, regs, xmls) {
       const sup = await geo(c, r), notas = [];
       if (en === "archivo") notas.push(`El código se tomó del nombre del archivo: la superficie se llama «${c.nombre}».`);
       if (en === "descripcion") notas.push(`El código se tomó de la descripción de la superficie «${c.nombre}».`);
-      return { nombre: c.nombre, codigo, en, archivo: f.name, sup, notas, avisos: sup ? avisosSup(sup, r.subestructuraId, true) : [] };
+      const avisos = sup ? avisosSup(sup, r.subestructuraId, true) : [], a = Math.min(r.pkInicio, r.pkFin), b = Math.max(r.pkInicio, r.pkFin);
+      // Una superficie con progresiva que no toca el tramo del registro (5 m de holgura) quizá es el XML de otra liberación
+      if (sup?.pk0 != null && r.pkInicio != null && r.pkFin != null && (sup.pk1 < a - 5 || sup.pk0 > b + 5)) avisos.push(`La superficie va de PK ${rangoPk(sup.pk0, sup.pk1)} y el registro dice ${rangoPk(r.pkInicio, r.pkFin)}: revisa que sea el XML de esta liberación.`);
+      return { nombre: c.nombre, codigo, en, archivo: f.name, sup, notas, avisos };
     };
     for (const c of cands.filter(c => c.cods.length)) {
       const rs = regs.filter(r => codigosDe(r).some(k => c.cods.includes(k)));
@@ -7821,15 +7824,15 @@ async function xmlParaEntrega(files, regs, xmls) {
   }
   return malos;
 }
-// Superficies al Modelo 2D de su frente; devuelve false si no se pudieron guardar
+// Superficies al Modelo 2D de su frente; devuelve si se guardaron todas y si llegó a guardarse alguna (dos frentes: el primero puede quedar)
 async function guardarSupEntrega(regs, xmls) {
-  const porSub = new Map(), vistos = new Map();
+  const porSub = new Map(), vistos = new Map(); let algo = false;
   regs.forEach(r => (xmls.get(r.id) || []).forEach(x => {
     if (!x.sup) return;
     const subId = r.subestructuraId, tipoId = r.tipoId || "", capa = normCapa(capaDe(r), subId, tipoId);
-    // Sin el código en su nombre («Surface1»), el id lleva el código: dos liberaciones exportadas con el mismo nombre no se pisan
-    const id = x.en === "nombre" ? x.sup.id : idSup(subId, x.codigo + " " + x.nombre);
-    // Una superficie con dos códigos del grupo se guarda una vez (su área no cuenta doble); la otra liberación apunta a ella
+    // Sin el código en su nombre («Surface1») o con dos códigos en él, el id lleva el código de la liberación: dos liberaciones no se pisan (con dos códigos, el primero de ellos que sea de este registro)
+    const enNombre = codigosEn(x.nombre), id = x.en === "nombre" && enNombre.length < 2 ? x.sup.id : idSup(subId, (x.en === "nombre" ? codigosDe(r).find(k => enNombre.includes(k)) : x.codigo) + " " + x.nombre);
+    // Un mismo documento no se guarda dos veces (el área no cuenta doble): una liberación con los dos códigos apunta al suyo
     if (vistos.has(id)) { x.supId = id; x.grupo = vistos.get(id); return; }
     const s = { ...x.sup, id, codigo: x.codigo, tipoId, capa, archivo: x.archivo, liberacionId: r.id };
     x.supId = id; x.grupo = grupoDe(tipoId, capa); vistos.set(id, x.grupo);
@@ -7837,10 +7840,11 @@ async function guardarSupEntrega(regs, xmls) {
   }));
   for (const [subId, lst] of porSub) {
     // Versión correcta aunque no se haya abierto el modelo de ese frente
-    if (!MOD.res[subId]) { try { const d = await getDoc(doc(db, "superficiesRes", subId)); MOD.res[subId] = d.exists() ? d.data().r || {} : {}; } catch (e) { toast("No se pudo leer el modelo del frente: " + errGuardar(e), "bad"); return false; } }
-    if (!await guardarSuperficies(lst, subId, false)) return false;
+    if (!MOD.res[subId]) { try { const d = await getDoc(doc(db, "superficiesRes", subId)); MOD.res[subId] = d.exists() ? d.data().r || {} : {}; } catch (e) { toast("No se pudo leer el modelo del frente: " + errGuardar(e), "bad"); return { ok: false, algo }; } }
+    if (!await guardarSuperficies(lst, subId, false)) return { ok: false, algo };
+    algo = true;
   }
-  return true;
+  return { ok: true, algo };
 }
 let entregando = false;
 async function entregar(ids0) {
@@ -7878,8 +7882,8 @@ async function entregar(ids0) {
       const nota = [o.cargo ? "Cargo " + o.cargo : "", carpeta ? "Carpeta: " + carpeta : ""].filter(Boolean).join(" · ");
       const resto = faltan.length ? ` · ${faltan.length} sin XML ${faltan.length === 1 ? "sigue" : "siguen"} en proceso` : "";
       // Sin carpeta no se escribe: una entrega en grupo no borra la que ya tenía cada registro
-      return guardarSupEntrega(listos, xmls).then(ok => {
-        if (!ok) { general = "No se guardó nada (ni la superficie ni el registro). Revisa la señal y pulsa «Entregar» otra vez."; pintarE(); return false; }
+      return guardarSupEntrega(listos, xmls).then(({ ok, algo }) => {
+        if (!ok) { general = algo ? "Parte de las superficies ya quedaron guardadas; los registros no. Pulsa «Entregar» otra vez." : "No se guardó nada (ni la superficie ni el registro). Revisa la señal y pulsa «Entregar» otra vez."; pintarE(); return false; }
         // Si falla el registro, la superficie ya está en el Modelo 2D: al reintentar se reemplaza por su id, no se duplica
         const conSup = listos.some(r => (xmls.get(r.id) || []).some(x => x.sup));
         return cambiarEstado(ids, r => ({ fechaEntrega: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), numeroCargo: o.cargo, ...quien(), ...(carpeta ? { carpeta } : {}),
@@ -7887,7 +7891,7 @@ async function entregar(ids0) {
           "EC", (nota ? nota + " · " : "") + "XML: " + listos.map(r => (xmls.get(r.id) || []).map(x => x.archivo).join(", ")).filter(Boolean).join(" · "), k => `${k} ${k === 1 ? "entregada" : "entregadas"} a Calidad${resto}`,
           conSup ? { ...entAviso, mal: "La superficie ya quedó guardada; el registro no: " } : entAviso).then(k => {
           if (!k) { if (conSup) { general = "La superficie ya quedó guardada en el Modelo 2D; el registro no. Pulsa «Entregar» otra vez (la superficie se reemplaza, no se duplica)."; pintarE(); } return false; }
-          verHoy = n > 1; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); S.bandeja.sel.clear(); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids);
+          verHoy = n > 1; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); ids.forEach(id => S.bandeja.sel.delete(id)); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids);
         });
       });
     }, "Entregar", { cargando: "Entregando…", alCerrar: () => { removeEventListener("dragover", noAbrir); removeEventListener("drop", noAbrir); if (verHoy) { verHoy = false; setTimeout(abrirEntregadoHoy, MOV.d * 1.7); } } });

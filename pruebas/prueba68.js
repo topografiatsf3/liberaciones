@@ -1,5 +1,5 @@
 // Lectura del XML y subida al Modelo 2D (casos de pruebas/datos/xml-casos):
-//  · Pies (<Units><Imperial>) se convierten a metros con nota; E/N invertidos con eje se rechazan diciendo qué hacer
+//  · Pies (<Units><Imperial>) se convierten a metros con nota; E/N invertidos se rechazan diciendo qué hacer: con eje, por la distancia al eje; sin eje, por las magnitudes de UTM sur (con coordenadas locales no se puede saber y se acepta)
 //  · Sin triángulos (c21) y vertical (c44): área del casco / aviso; PK que pasa del final del eje (c45): aviso con el tramo
 //  · Mensajes que dicen qué hacer (c23, c30, c32); codificación ISO-8859-1 (c28), BOM, UTF-16, prefijos y sin espacio de nombres
 //  · «Subir base» ya no se ofrece si hay código de liberación; XML con eje + superficie avisa; varios archivos listan todos sus errores
@@ -14,6 +14,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1;
 const store = p => p.evaluate(() => window.__fakeStore());
 const arch = (f, nombre) => ({ name: nombre || f, mimeType: 'text/xml', buffer: fs.readFileSync(C(f)) });
 const subir = async (p, archivos) => { await p.setInputFiles('#mFile', archivos); await p.waitForSelector('.dlg.on', { timeout: 10000 }); await quieto(p, 250); };
+// XML mínimo con una superficie cuadrada de 10 m en (n, e), tal como Civil 3D escribe cada punto: «Norte Este cota»
+const xmlCuadro = (n, e, nombre = 'Zona_SKT-TOP-02686') => `<?xml version="1.0"?><LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2"><Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter"/></Units><Surfaces><Surface name="${nombre}"><Definition surfType="TIN"><Pnts><P id="1">${n} ${e} 100</P><P id="2">${n} ${e + 10} 100.1</P><P id="3">${n + 10} ${e + 10} 100</P><P id="4">${n + 10} ${e} 100.2</P></Pnts><Faces><F>1 2 3</F><F>1 3 4</F></Faces></Definition></Surface></Surfaces></LandXML>`;
+const bufXml = (t, name) => ({ name, mimeType: 'text/xml', buffer: Buffer.from(t) });
 const titulo = p => p.textContent('.dlg.on h3');
 const avisos = p => p.$$eval('.dlg.on .dlg-p.aviso', l => l.map(x => x.textContent.trim()));
 const errs = p => p.$$eval('.dlg.on .xml-err p', l => l.map(x => x.textContent.trim()));
@@ -139,14 +142,26 @@ async function irAFrente(p, sub) { await p.evaluate(s => localStorage.setItem('l
 
   // ---------- Sin eje (pp-este) ----------
   await irAFrente(p, 'pp-este');
+  // El caso que falló en la revisión: frente sin eje y vacío; primero algo «invertido» en coordenadas locales (no se puede saber: se acepta y se guarda) y luego lo correcto (debe aceptarse también)
+  await subir(p, bufXml(xmlCuadro(3400, 1200, 'Zona_SKT-TOP-02686'), 'local-1.xml')); av = await avisos(p);
+  ok((await titulo(p)).startsWith('Subir superficie') && (await area(p)) === 100, 'pp-este vacío, coordenadas locales: se acepta (' + await titulo(p) + ')');
+  s = await guardar(p, 'pp-este'); ok(s.pk0 === null && s.area === 100, 'pp-este local: se guarda sin progresiva');
+  await subir(p, bufXml(xmlCuadro(1200, 3400, 'Zona_SKT-TOP-02686'), 'local-2.xml')); e = await errs(p);
+  ok(e.length === 0 && (await titulo(p)).startsWith('Subir superficie') && (await area(p)) === 100, 'pp-este con lo anterior ya subido: la versión «corregida» también se acepta, no se compara con lo subido (' + await titulo(p) + ')'); await cerrar(p);
   await subir(p, arch('c20-pies.xml')); av = await avisos(p); a = await area(p);
   ok(av.some(t => /se convirtió a metros/.test(t)) && a > 100 && a < 140, 'pp-este c20 pies: nota y área ≈ 120 m² (' + a + '), no 1.291,7');
   s = await guardar(p, 'pp-este'); ok(s.pk0 === null && s.area > 100 && s.area < 140 && !('avisos' in s), 'pp-este c20 se guarda sin progresiva, con área ' + s.area + ' y sin «avisos»');
   await subir(p, arch('c21-sin-caras.xml')); av = await avisos(p); a = await area(p);
   ok(av.some(t => /^No trae triángulos/.test(t)) && a > 0, 'pp-este c21: misma nota y área del casco (' + a + ')'); await cerrar(p);
-  // Sin eje pero con algo ya subido en el frente (la c20 de arriba): E/N invertidos se rechaza por comparación
+  // Sin eje: la regla de UTM sur (Norte de 7 cifras, Este de 6) vale con lo que haya o no haya subido en el frente
   await subir(p, arch('c33-E-N-invertidos.xml')); e = await errs(p);
-  ok(e.length === 1 && /Este, Norte/.test(e[0]), 'pp-este c33 con una superficie ya subida: se rechaza por comparar (' + (e[0] || '').slice(0, 60) + ')'); await cerrar(p);
+  ok(e.length === 1 && /Este, Norte/.test(e[0]), 'pp-este c33 (UTM invertido, con una superficie ya subida): se rechaza por las magnitudes (' + (e[0] || '').slice(0, 60) + ')'); await cerrar(p);
+  const utm = xmlCuadro(8301540, 491475);
+  await subir(p, bufXml(utm, 'utm-bien.xml')); av = await avisos(p);
+  ok((await titulo(p)).startsWith('Subir superficie') && (await area(p)) === 100, 'pp-este UTM correcto (Norte 7 cifras, Este 6): se acepta, área 100 m² (' + await area(p) + ')'); await cerrar(p);
+  await subir(p, bufXml(xmlCuadro(491475, 8301540), 'utm-al-reves.xml')); e = await errs(p);
+  ok(e.length === 1 && /utm-al-reves\.xml/.test(e[0]) && /Este, Norte: en Civil 3D exporta el LandXML normal \(Norte, Este\) y vuelve a subirlo/.test(e[0]), 'pp-este UTM al revés: se rechaza con el mismo mensaje'); await cerrar(p);
+  await irAFrente(p, 'pp-este');
   await irAFrente(p, 'pp-este');
   await b.close();
   ok(errores.length === 0, 'sin errores de consola ni de la página: ' + errores.join(' | '));

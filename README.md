@@ -21,6 +21,36 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.49.0: subir el XML sin tropiezos (auditoría de la subida de LandXML)
+
+Cambio mediano. No cambia las reglas de Firebase. Sale de una auditoría con 36 XML de prueba (`pruebas/datos/xml-casos/`, ver su `LEEME.txt`).
+
+**Entregar a Calidad**
+- **El código se encuentra aunque no esté escrito «perfecto»**: vale «SKT_TOP_02686», «SKT TOP 02686», «SKT-TOP 02686», con raya larga, en minúsculas o sin ceros. «SKT-T0P» (cero por O) se rechaza con esa pista.
+- **El código puede venir en el nombre del archivo** (lo habitual al exportar: la superficie se llama «Surface1») o en la descripción de la superficie; la fila dice de dónde se tomó. Una sola superficie sin código, entregando una sola liberación, se acepta con un aviso y el botón «Quitar».
+- **Un nombre con dos códigos** vale para las dos liberaciones (juntas o en entregas separadas); se guarda una superficie por liberación, cada una con su tipo y su capa.
+- **En grupo, si a alguna le falta el XML ya no se bloquea todo**: el botón pasa a «Entregar las N que tienen XML» y las demás siguen «En proceso».
+- **Una superficie por código**: subir otro XML del mismo código reemplaza al anterior (y lo dice) en vez de guardar dos y duplicar el área. Cada fila tiene «Quitar».
+- **Varias superficies en un archivo** (terreno, diseño y la liberación): las que no llevan código se ignoran con una línea gris, sin errores rojos.
+- **Se puede arrastrar y soltar** los XML sobre el diálogo (antes el navegador abría el archivo y se perdía todo).
+- **Aviso si el tramo no coincide**: si la progresiva de la superficie no se solapa con la del registro, la fila lo dice (sin bloquear).
+- **Los errores se quedan en el diálogo**, junto a su archivo, y dicen qué hacer. Si la superficie se guarda y el registro falla, lo explica («pulsa Entregar otra vez»; no se duplica). Con la señal lenta avisa a los 8 s.
+
+**Lectura del XML (entrega y Modelo 2D)**
+- **XML en pies**: se detecta por `<Units>` y se convierte a metros, con una nota.
+- **Este y Norte invertidos**: se rechaza diciendo cómo exportarlo bien. Se detecta con el eje del frente o, en coordenadas UTM, porque el Norte y el Este vienen cambiados de tamaño; en un frente sin eje y con coordenadas locales no se puede saber y se acepta.
+- **Sin triángulos**: el área es la del contorno (antes quedaba en 0) y una nota pide exportar con caras. Una superficie casi vertical lleva su aviso.
+- **Superficie que pasa del final del eje**: avisa qué tramo queda fuera.
+- **Codificación**: los XML en ISO-8859-1 o UTF-16 conservan las tildes del nombre.
+- Mensajes de «no tiene puntos», «no es un XML válido» y «no es un LandXML» con lo que hay que hacer.
+
+**Modelo 2D → Subir XML**
+- Ya no ofrece «Subir base de la capa» cuando el archivo trae un código de liberación (podía guardar una liberación como el 100 % de la capa).
+- Todos los errores se listan, cada uno con su archivo, en un diálogo que no desaparece solo; un XML con eje y superficies avisa de que las superficies se suben después.
+
+- Pruebas: `prueba67` (entrega) y `prueba68` (lectura y Modelo 2D); `prueba28` adaptada.
+- Queda para después (ver `analisis/pendientes/PENDIENTES.md`): `superficiesRes` en un solo documento por frente, recalcular al subir el eje, registros sin frente y lectura en segundo plano de XML muy grandes.
+
 ## Versión 1.48.2: un XML lejos del eje ya no impide entregar
 
 Cambio mínimo. No cambia las reglas de Firebase.
