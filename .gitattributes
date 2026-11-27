@@ -1,0 +1,2 @@
+# Los XML de prueba dependen de sus bytes exactos (BOM, UTF-16, ISO-8859-1): sin conversión de finales de línea
+pruebas/datos/xml-casos/*.xml -text
