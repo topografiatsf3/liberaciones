@@ -57,12 +57,14 @@ const esperarEstado = (p, ids, est) => p.waitForFunction(([ids, est]) => ids.eve
   await p.click('.dlg.on [type=submit]'); await esperarToast(p, /Falta el XML/);
   ok(!!(await p.$('.dlg.on #dXml')) && /Falta el XML de la superficie SKT-TOP-02686/.test(await p.textContent('#toast')), 'sin XML no deja entregar');
   await subirXml(p, supXml('SKT-TOP-02688', 'otra.xml'));
-  ok(/es SKT-TOP-02688 y no es el mismo código de la liberación que entregas \(SKT-TOP-02686\)\. No se sube/.test(await errXml(p)), 'una superficie con otro código no se acepta: ' + (await errXml(p)).slice(0, 80));
+  ok(/es SKT-TOP-02688, que no es de la liberación que entregas \(SKT-TOP-02686\)\. No se acepta/.test(await errXml(p)), 'una superficie con otro código no se acepta: ' + (await errXml(p)).slice(0, 80));
   ok(/Falta XML/.test((await falta(p)).join()), 'sigue faltando el XML');
   await subirXml(p, supXml(null, 'sin-codigo.xml'));
-  ok(/no tiene código en el nombre/.test(await errXml(p)), 'una superficie sin código no se acepta');
+  // 1.49: una sola superficie sin código para una sola liberación se acepta con aviso y «Quitar» (prueba 67)
+  ok(/no trae el código SKT-TOP-02686 en el nombre\. Se entrega como la de esta liberación; si no lo es, quítala\./.test((await falta(p)).join()), 'una superficie sin código se acepta con aviso');
+  await p.click('.dlg.on [data-q]'); ok(/Falta XML/.test((await falta(p)).join()), 'y «Quitar» la saca');
   await subirXml(p, { name: 'notas.xml', mimeType: 'application/xml', buffer: Buffer.from('esto no es xml') });
-  ok(/no es un XML válido/.test(await errXml(p)), 'un archivo que no es XML no se acepta');
+  ok(/no es un XML válido/i.test(await errXml(p)), 'un archivo que no es XML no se acepta');
   await p.click('.dlg.on [type=submit]'); await p.waitForTimeout(300);
   ok(!!(await p.$('.dlg.on #dXml')), 'con XML equivocados sigue sin dejar entregar');
   await subirXml(p, supXml('SKT-TOP-02686', 'liberacion 02686.xml')); await p.waitForSelector('.dlg.on .xml-ok');
@@ -83,10 +85,10 @@ const esperarEstado = (p, ids, est) => p.waitForFunction(([ids, est]) => ids.eve
   ok((await falta(p)).length === 2, 'en grupo lista cada liberación con su código');
   await p.fill('#dCarpeta', 'OneDrive\\Liberaciones\\Cargo 21');
   await subirXml(p, supXml('SKT-TOP-02688'));
-  await p.click('.dlg.on [type=submit]'); await esperarToast(p, /Falta el XML de la superficie SKT-TOP-02689/);
-  ok(!!(await p.$('.dlg.on')) && /Falta el XML de la superficie SKT-TOP-02689/.test(await p.textContent('#toast')), 'en grupo no entrega mientras falte el XML de una');
+  // 1.49: en grupo se puede entregar lo que tiene XML (prueba 67); aquí se completa antes de entregar
+  ok(await p.$eval('.dlg.on [type=submit]', e => e.textContent.trim()) === 'Entregar solo la que tiene XML' && /SKT-TOP-02689\s*Falta XML\s*No se entrega/.test((await falta(p)).join()), 'en grupo, con una sin XML, el botón dice que entrega solo la que lo tiene');
   await subirXml(p, [supXml('SKT-TOP-02689'), supXml('SKT-TOP-02686', 'ya-entregada.xml')]);
-  ok(/SKT-TOP-02686 y no es el mismo código de ninguna de las liberaciones que entregas/.test(await errXml(p)), 'la superficie de otra liberación no se mezcla');
+  ok(/es SKT-TOP-02686, que no es de ninguna de las liberaciones que entregas/.test(await errXml(p)), 'la superficie de otra liberación no se mezcla');
   await p.click('.dlg.on [type=submit]'); await esperarEstado(p, ['ep2', 'ep3'], 'EC');
   // Tras entregar en grupo se abre solo «Entregado hoy» (1.46.0): se cierra para seguir
   await p.waitForSelector('#dEnt'); await p.click('.dlg.on [data-x]:not(.dlg-x)'); await p.waitForTimeout(350);
