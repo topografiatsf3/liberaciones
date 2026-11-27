@@ -202,6 +202,7 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 .xml-l small{flex-basis:100%;color:var(--muted);font-size:12px;word-break:break-all}
 .xml-ok{color:var(--ec);font-weight:600;word-break:break-word}
 .xml-falta{color:var(--ob);font-weight:600}
+.xml-l small.xml-aviso{color:var(--ep);font-size:12.5px;word-break:normal}
 .xml-err:empty{display:none}
 .xml-err{margin-top:8px;color:var(--ob);font-size:13px}
 .xml-err p{margin:0 0 4px}
@@ -2185,7 +2186,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.48.1";
+const VERSION_APP = "1.48.2";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -6032,6 +6033,8 @@ function simplificarBorde(b) {
   let tol = 0.1, r = f(tol); while (r.length > 400 && tol < 50) { tol *= 2; r = f(tol); }
   return r;
 }
+// Nota para una superficie guardada sin progresiva por estar lejos del eje (dEje); vacía si no es el caso
+const avisoLejos = (x, subId, alEntregar) => x.dEje ? `Está a ${x.dEje.toLocaleString("es-PE")} m del eje del frente ${L.sub(subId)?.nombre || ""}: se guarda sin progresiva ni cortes de sección. ${alEntregar ? "Si la liberación es de otro frente, corrige el frente del registro antes de entregar." : "Si es de otro frente, súbela desde el Modelo 2D de ese frente."}` : "";
 function supDesdeTin(sEl, subId, mod) {
   const nombre = (sEl.getAttribute("name") || "Superficie").trim();
   const { P, F } = leerTin(sEl); if (P.length < 3) throw new Error(`«${nombre}» no tiene puntos`);
@@ -6039,19 +6042,17 @@ function supDesdeTin(sEl, subId, mod) {
   let bordeEN = F.length ? bordeTin(P, F) : []; if (bordeEN.length < 3) bordeEN = casco(P.map(p => [p[0], p[1]]));
   bordeEN = simplificarBorde(bordeEN);
   const enPlano = bordeEN.flatMap(q => [r2(q[0]), r2(q[1])]);
-  const eje = puntosEje(subId);
-  if (!eje) {
-    let area = 0; F.forEach(([a, b, c]) => { area += Math.abs((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1])) / 2; });
+  const eje = puntosEje(subId), pr = eje && proyector(eje), Q = pr && P.map(([E, N, z]) => { const [s, o, d] = pr(E, N); return [s, o, d, z]; });
+  // Una superficie lejos del eje (más de la mitad de sus puntos a más de 250 m: una estructura aparte) no se rechaza: se guarda como la de un frente sin eje
+  const lejos = Q && Q.filter(q => q[2] > 250).length > Q.length / 2;
+  let area = 0; F.forEach(([a, b, c]) => { area += Math.abs((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1])) / 2; });
+  if (!Q || lejos) {
     if (!F.length) area = Math.abs(areaAnillo(bordeEN));
-    const [zMin, zMax, zMed] = mm(P.map(p => p[2]));
+    const [zMin, zMax, zMed] = mm(P.map(p => p[2])), ds = lejos ? Q.map(q => q[2]).sort((a, b) => a - b) : [];
     return { id: idSup(subId, nombre), subId, nombre, codigo: codigoDe(nombre), pk0: null, pk1: null, oMin: null, oMax: null,
       zMed: r3(zMed), zMin: r3(zMin), zMax: r3(zMax), area: Math.round(area * 10) / 10, supRef: "", dzMed: null, dzMin: null, dzMax: null,
-      borde: [], bordeEN: enPlano, cs: [], origen: "tin", puntos: P.length };
+      borde: [], bordeEN: enPlano, cs: [], origen: "tin", puntos: P.length, ...(lejos ? { dEje: Math.round(ds[ds.length >> 1]) } : {}) };
   }
-  const pr = proyector(eje), Q = P.map(([E, N, z]) => { const [s, o, d] = pr(E, N); return [s, o, d, z]; });
-  const lejos = Q.filter(q => q[2] > 250).length;
-  if (lejos > Q.length / 2) throw new Error(`«${nombre}» está a más de 250 m del eje: ¿es de otro frente?`);
-  let area = 0; F.forEach(([a, b, c]) => { area += Math.abs((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1])) / 2; });
   const [pk0, pk1] = mm(Q.map(q => q[0])), [oMin, oMax] = mm(Q.map(q => q[1])), [zMin, zMax, zMed] = mm(Q.map(q => q[3]));
   let borde = F.length ? bordeTin(Q, F) : []; if (borde.length < 3) borde = casco(Q.map(q => [q[0], q[1]]));
   borde = simplificarBorde(borde);
@@ -6164,6 +6165,7 @@ function prevSuperficies(nuevas, subId) {
     return `<div class="mprev-c">
       <div class="mprev-h"><b>${esc(x.nombre)}</b>${res[x.id] ? '<span class="st OB">Reemplaza la que ya está</span>' : ""}</div>
       <div class="muted small mono">${x.pk0 != null ? `PK ${esc(rangoPk(x.pk0, x.pk1))} · ` : "Sin eje: se ubica por sus coordenadas · "}cota ${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · ${Math.round(x.area).toLocaleString("es-PE")} m²${x.pk0 != null ? ` · ${x.cs.length} ${x.cs.length === 1 ? "sección" : "secciones"}` : ""}${x.supRef ? ` · Δz ${fmtDz(x.dzMed)} vs ${esc(x.supRef)}` : ""}</div>
+      ${x.dEje ? `<p class="dlg-p aviso">${esc(avisoLejos(x, subId))}</p>` : ""}
       <div class="muted small">${x.codigo ? (r ? `${esc(x.codigo)}: registro ${esc(ESTADOS[r.estado] || r.estado)}` : `${esc(x.codigo)}: no hay registro con ese código en este frente`) : "Sin código SKT-TOP en el nombre"}</div>
       <div class="grid g3"><div class="f"><label for="pk${i}">Código</label><input id="pk${i}" name="k${i}" class="mono" value="${esc(x.codigo)}" placeholder="SKT-TOP-…"></div>
       <div class="f"><label for="pt${i}">Tipo</label><select id="pt${i}" name="t${i}"><option value="">Sin tipo</option>${tipos.map(y => `<option value="${esc(y.id)}" ${y.id === t ? "selected" : ""}>${esc(y.nombre)}</option>`).join("")}</select></div>
@@ -6289,7 +6291,7 @@ function editarSuperficie(id) {
   const x = { ...supDeRes(id, a), subId, ...(MOD.sup[subId]?.get(id) || {}) }, r = registroDe(x.codigo);
   const tipos = S.listas.tipos.filter(t => t.enGrafico);
   const capas = new Set(Object.values(MOD.res[subId] || {}).map(v => v[3]).filter(Boolean));
-  const dlg = dialogo("Liberación en el modelo", `<dl class="kv" style="margin:0 0 10px"><dt>Nombre en el XML</dt><dd>${esc(x.nombre)}</dd><dt>PK</dt><dd class="mono">${esc(rangoPk(x.pk0, x.pk1))} · desfase ${fmtOff(x.oMin)} a ${fmtOff(x.oMax)}</dd><dt>Cota</dt><dd class="mono">${x.zMin != null ? `${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · media ` : ""}${x.zMed.toFixed(2)}</dd>${x.supRef ? `<dt>Contra diseño</dt><dd class="mono">Δz ${fmtDz(x.dzMed)}${x.dzMin != null ? ` (${fmtDz(x.dzMin)} a ${fmtDz(x.dzMax)})` : ""} · ${esc(x.supRef)}</dd>` : ""}<dt>Área</dt><dd class="mono">${Math.round(x.area || 0).toLocaleString("es-PE")} m²</dd><dt>Registro</dt><dd>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : "Sin registro enlazado"}</dd>${x.archivo ? `<dt>Archivo</dt><dd>${esc(x.archivo)}</dd>` : ""}${x.editadoPor ? `<dt>Subido por</dt><dd>${esc(x.editadoPor)}</dd>` : ""}</dl>
+  const dlg = dialogo("Liberación en el modelo", `<dl class="kv" style="margin:0 0 10px"><dt>Nombre en el XML</dt><dd>${esc(x.nombre)}</dd>${x.pk0 != null ? `<dt>PK</dt><dd class="mono">${esc(rangoPk(x.pk0, x.pk1))} · desfase ${fmtOff(x.oMin)} a ${fmtOff(x.oMax)}</dd>` : ""}<dt>Cota</dt><dd class="mono">${x.zMin != null ? `${x.zMin.toFixed(2)} a ${x.zMax.toFixed(2)} · media ` : ""}${x.zMed.toFixed(2)}</dd>${x.supRef ? `<dt>Contra diseño</dt><dd class="mono">Δz ${fmtDz(x.dzMed)}${x.dzMin != null ? ` (${fmtDz(x.dzMin)} a ${fmtDz(x.dzMax)})` : ""} · ${esc(x.supRef)}</dd>` : ""}<dt>Área</dt><dd class="mono">${Math.round(x.area || 0).toLocaleString("es-PE")} m²</dd><dt>Registro</dt><dd>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : "Sin registro enlazado"}</dd>${x.archivo ? `<dt>Archivo</dt><dd>${esc(x.archivo)}</dd>` : ""}${x.editadoPor ? `<dt>Subido por</dt><dd>${esc(x.editadoPor)}</dd>` : ""}</dl>
     <datalist id="dlModCapa2">${[...capas].sort(natural).map(c => `<option value="${esc(c)}">`).join("")}</datalist>
     <div class="grid g3"><div class="f"><label for="eK">Código</label><input id="eK" name="k" class="mono" value="${esc(x.codigo)}"></div><div class="f"><label for="eT">Tipo</label><select id="eT" name="t"><option value="">Sin tipo</option>${tipos.map(y => `<option value="${esc(y.id)}" ${y.id === x.tipoId ? "selected" : ""}>${esc(y.nombre)}</option>`).join("")}</select></div><div class="f"><label for="eC">Capa</label><input id="eC" name="c" value="${esc(x.capa)}" list="dlModCapa2" autocomplete="off"></div></div>
     <div class="actions" style="margin:10px 0 0;flex-wrap:wrap">${r ? '<button type="button" class="btn sec" id="eFicha">Ver registro</button>' : ""}<button type="button" class="btn warn" id="eQuitar">Quitar del modelo</button></div>`,
@@ -7018,11 +7020,11 @@ function pintarBarraSel() {
   const { todas, vis } = supsGrupo(), x = P.mSel && todas.find(v => v.id === P.mSel);
   if (!x) { box.hidden = true; box.innerHTML = ""; return; }
   const r = registroDe(x.codigo), mod = MOD.secc[P.subId], d = MOD.sup[P.subId]?.get(x.id), sta = mod ? mod.est[idxCerca(mod, P.mSta)] : null, visible = vis.some(v => v.id === x.id);
-  const sinCortes = mod && d && !d.cortes?.size, fuera = mod && d && d.cortes?.size && !d.cortes.has(sta);
-  const avisos = [!visible ? (P.mVer ? "Está oculta en tu vista." : `Es de otra capa (${esc(nomGrupo(x.grupo))}): no se ve en la planta.`) : "", sinCortes ? "Sin cortes: vuelve a subir su XML con el eje cargado." : fuera ? "No pasa por esta sección." : ""].filter(Boolean);
+  const lejana = x.pk0 == null && !!puntosEje(P.subId), sinCortes = mod && d && !d.cortes?.size && !lejana, fuera = mod && d && d.cortes?.size && !d.cortes.has(sta);
+  const avisos = [!visible ? (P.mVer ? "Está oculta en tu vista." : `Es de otra capa (${esc(nomGrupo(x.grupo))}): no se ve en la planta.`) : "", lejana ? (d?.dEje ? `Está a ${d.dEje.toLocaleString("es-PE")} m del eje de este frente: se ve en la planta real, sin progresiva ni sección.` : "No tiene progresiva ni sección: se ve en la planta real. Si el eje se cargó después, vuelve a subir su XML.") : sinCortes ? "Sin cortes: vuelve a subir su XML con el eje cargado." : fuera ? "No pasa por esta sección." : ""].filter(Boolean);
   box.hidden = false;
   box.innerHTML = `<div class="mrsel-d"><b class="mono">${esc(x.codigo || corta(x.nombre, 40))}</b><span>${esc(nomTipoM(x.tipoId))} · ${esc(x.capa || "Sin capa")}</span>${r ? `<span class="st ${esc(r.estado)}">${esc(ESTADOS[r.estado])}</span>` : '<span class="muted">Sin registro</span>'}${x.pk0 != null ? `<span class="mono">PK ${esc(rangoPk(x.pk0, x.pk1))}</span>` : ""}${avisos.map(a => `<span class="mrsel-a">${a}</span>`).join("")}</div>
-    <div class="mrsel-b">${visible ? "" : '<button type="button" class="mini" data-xmos data-f="xmos">Mostrarla</button>'}<button type="button" class="mini" data-xsolo="l:${esc(x.id)}" data-f="bsolo">Ver solo esta</button>${mod ? `<button type="button" class="mini" data-xir data-f="xir" ${sinCortes || (!d?.cortes?.size && x.pk0 == null) ? "disabled" : ""}>Ir a su sección</button>` : ""}<button type="button" class="mini" data-sed="${esc(x.id)}" data-f="bed">Editar datos</button><button type="button" class="mini" data-xx data-f="xx" aria-label="Quitar resaltado (Esc)" title="Quitar resaltado (Esc)">✕ Quitar resaltado</button></div>`;
+    <div class="mrsel-b">${visible ? "" : '<button type="button" class="mini" data-xmos data-f="xmos">Mostrarla</button>'}<button type="button" class="mini" data-xsolo="l:${esc(x.id)}" data-f="bsolo">Ver solo esta</button>${mod && !lejana ? `<button type="button" class="mini" data-xir data-f="xir" ${sinCortes || (!d?.cortes?.size && x.pk0 == null) ? "disabled" : ""}>Ir a su sección</button>` : ""}<button type="button" class="mini" data-sed="${esc(x.id)}" data-f="bed">Editar datos</button><button type="button" class="mini" data-xx data-f="xx" aria-label="Quitar resaltado (Esc)" title="Quitar resaltado (Esc)">✕ Quitar resaltado</button></div>`;
 }
 function dibujarPlanModelo(mod, eje, vis, todas, lim) {
   const P = S.panel, box = $("#mPlan"), cont = $("#mPlanBox"); if (!box) return;
@@ -7708,7 +7710,7 @@ async function xmlParaEntrega(files, regs, xmls) {
         await cargarModelo(subId);
         try { sup = supDesdeTin(s, subId, MOD.secc[subId] || null); } catch (e) { errs.push(`${f.name}: ${e.message}`); continue; }
       }
-      const lst = xmls.get(r.id) || [], it = { nombre, codigo: cod, archivo: f.name, sup }, i = lst.findIndex(x => x.nombre === nombre);
+      const lst = xmls.get(r.id) || [], it = { nombre, codigo: cod, archivo: f.name, sup, aviso: sup ? avisoLejos(sup, subId, true) : "" }, i = lst.findIndex(x => x.nombre === nombre);
       if (i >= 0) lst[i] = it; else lst.push(it);
       xmls.set(r.id, lst);
     }
@@ -7765,7 +7767,7 @@ async function entregar(ids0) {
     }, "Entregar", { cargando: "Entregando…", alCerrar: () => { if (verHoy) { verHoy = false; setTimeout(abrirEntregadoHoy, MOV.d * 1.7); } } });
   const ul = d.querySelector("#dXmlL"), er = d.querySelector("#dXmlE");
   const pintarX = () => {
-    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? `<span class="xml-ok">✓ ${l.map(x => esc(x.nombre)).join(", ")}</span><small>${esc([...new Set(l.map(x => x.archivo))].join(", "))}</small>` : '<span class="xml-falta">Falta XML</span>'}</li>`; }).join("");
+    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? `<span class="xml-ok">✓ ${l.map(x => esc(x.nombre)).join(", ")}</span><small>${esc([...new Set(l.map(x => x.archivo))].join(", "))}</small>${l.filter(x => x.aviso).map(x => `<small class="xml-aviso">${esc(x.aviso)}</small>`).join("")}` : '<span class="xml-falta">Falta XML</span>'}</li>`; }).join("");
   };
   pintarX();
   d.querySelector("#dXml").addEventListener("change", async e => {

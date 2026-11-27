@@ -21,6 +21,15 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.48.2: un XML lejos del eje ya no impide entregar
+
+Cambio mínimo. No cambia las reglas de Firebase.
+
+- **Entregar a Calidad**: el XML de una estructura que no está sobre el eje del frente (un pedestal, una poza) se rechazaba con «está a más de 250 m del eje: ¿es de otro frente?» y la liberación no se podía entregar. Ahora **se acepta** y se guarda como las de un frente sin eje (sin progresiva ni cortes de sección; se ve en la planta real). La fila queda con ✓ y una **nota de aviso** con la distancia al eje, por si el frente del registro sí estuviera mal.
+- **Modelo 2D → Subir XML**: igual; la vista previa lleva la nota y se puede guardar. Al resaltarla, la barra explica que está lejos del eje y no ofrece «Ir a su sección»; «Editar datos» ya no muestra un PK vacío.
+- La superficie guarda `dEje` (distancia al eje en metros) solo cuando es lejana.
+- Pruebas: `prueba66` (25 revisiones).
+
 ## Versión 1.48.1: al subir un XML, se queda en lo que estabas mirando
 
 Cambio mínimo. No cambia las reglas de Firebase.
