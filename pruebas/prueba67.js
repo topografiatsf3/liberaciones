@@ -68,6 +68,18 @@ const supsDe = (st, rid) => Object.entries(st).filter(([k, v]) => k.startsWith('
   // 1. Una liberación (SKT-TOP-02686): cada caso del código
   await abrir(p, 'ep1');
   ok(/También puedes soltar el XML aquí/.test(await p.textContent('.dlg.on .xml-ent .hint')), 'la ayuda dice que se puede soltar el XML');
+  // 0. Lo que viene de la lectura del XML también llega al diálogo de entrega: notas de aviso, rechazos que dicen qué hacer y codificación
+  await subir(p, C('c20-pies.xml'));
+  ok(await nOk(p) === 1 && /viene en pies/.test(await fila(p)) && (await errXml(p)) === '', `un XML en pies se acepta convertido a metros, con su nota: ${(await fila(p)).slice(0, 160)}`);
+  await quitarTodo(p); await subir(p, C('c33-E-N-invertidos.xml'));
+  ok(await nOk(p) === 0 && /Este, Norte/.test(await errXml(p)) && /Civil 3D/.test(await errXml(p)), `Este y Norte invertidos: no se acepta y dice qué hacer: ${(await errXml(p)).slice(0, 200)}`);
+  await quitarTodo(p); await subir(p, C('c21-sin-caras.xml'));
+  ok(await nOk(p) === 1 && /No trae triángulos/.test(await fila(p)), 'sin triángulos: se acepta con la nota de aviso');
+  await quitarTodo(p); await subir(p, C('c45-pasa-fin-eje.xml'));
+  ok(await nOk(p) === 1 && /queda fuera del eje/.test(await fila(p)), 'pasa del final del eje: se acepta con la nota del tramo que queda fuera');
+  await quitarTodo(p); await subir(p, C('c28-latin1.xml'));
+  ok(await nOk(p) === 1 && !/�/.test(await fila(p)) && /ó|í|á|é|ú|ñ/.test(await fila(p)), `un XML en ISO-8859-1 conserva sus tildes: ${(await fila(p)).slice(0, 120)}`);
+  await quitarTodo(p);
   const acepta = [['c01-guion-bajo.xml', 'Pedestal_SKT_TOP_02686'], ['c02-espacios.xml', 'Pedestal SKT TOP 02686'], ['c03-minusculas-sin-ceros.xml', 'pedestal skt-top-2686'], ['c04-copia-1.xml', 'Pedestal_SKT-TOP-02686 (1)'],
     ['c05-raya-larga.xml', 'Pedestal_SKT–TOP–02686'], ['c11-pegado.xml', 'PedestalSKT-TOP-02686rev2'], ['c12-guion-espacio.xml', 'Pedestal SKT-TOP 02686']];
   for (const [f, nombre] of acepta) {

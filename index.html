@@ -7774,7 +7774,7 @@ async function xmlParaEntrega(files, regs, xmls) {
   };
   for (const f of files) {
     const errs = [], hechos = [];
-    let d; try { d = leerXml(await f.text()); } catch (e) { malos.push({ archivo: f.name, errs: [conQueHacer(e.message)] }); continue; }
+    let d; try { d = leerXml(await textoXml(f)); } catch (e) { malos.push({ archivo: f.name, errs: [conQueHacer(e.message)] }); continue; }
     const sups = xTodos(d, "Surface").filter(s => xUno(s, "Definition"));
     if (!sups.length) { malos.push({ archivo: f.name, errs: ["No trae ninguna superficie (TIN). En Civil 3D exporta a LandXML la superficie de la liberación y súbela."] }); continue; }
     const cands = sups.map(s => {
@@ -7790,7 +7790,7 @@ async function xmlParaEntrega(files, regs, xmls) {
       const sup = await geo(c, r), notas = [];
       if (en === "archivo") notas.push(`El código se tomó del nombre del archivo: la superficie se llama «${c.nombre}».`);
       if (en === "descripcion") notas.push(`El código se tomó de la descripción de la superficie «${c.nombre}».`);
-      return { nombre: c.nombre, codigo, en, archivo: f.name, sup, notas, aviso: sup ? avisoLejos(sup, r.subestructuraId, true) : "" };
+      return { nombre: c.nombre, codigo, en, archivo: f.name, sup, notas, avisos: sup ? avisosSup(sup, r.subestructuraId, true) : [] };
     };
     for (const c of cands.filter(c => c.cods.length)) {
       const rs = regs.filter(r => codigosDe(r).some(k => c.cods.includes(k)));
@@ -7894,7 +7894,7 @@ async function entregar(ids0) {
   const ul = d.querySelector("#dXmlL"), er = d.querySelector("#dXmlE"), zona = d.querySelector(".xml-ent"), btn = d.querySelector("[type=submit]");
   const pintarX = () => {
     const k = regs.filter(tiene).length, parcial = k > 0 && k < n;
-    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? l.map(x => `<span class="xml-ok">✓ ${esc(x.nombre)}</span><button type="button" class="mini xml-q" data-q="${esc(r.id)}" data-c="${esc(x.codigo)}" aria-label="Quitar ${esc(x.nombre)}">Quitar</button><small>${esc(x.archivo)}</small>${x.sinCod ? `<small class="xml-aviso">${esc(x.sinCod)}</small>` : ""}${x.aviso ? `<small class="xml-aviso">${esc(x.aviso)}</small>` : ""}${x.notas.map(t => `<small class="xml-nota">${esc(t)}</small>`).join("")}`).join("")
+    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? l.map(x => `<span class="xml-ok">✓ ${esc(x.nombre)}</span><button type="button" class="mini xml-q" data-q="${esc(r.id)}" data-c="${esc(x.codigo)}" aria-label="Quitar ${esc(x.nombre)}">Quitar</button><small>${esc(x.archivo)}</small>${x.sinCod ? `<small class="xml-aviso">${esc(x.sinCod)}</small>` : ""}${x.avisos.map(t => `<small class="xml-aviso">${esc(t)}</small>`).join("")}${x.notas.map(t => `<small class="xml-nota">${esc(t)}</small>`).join("")}`).join("")
       : `<span class="xml-falta">Falta XML</span>${parcial ? '<small class="xml-nota">No se entrega: sigue «En proceso» hasta que subas su XML.</small>' : ""}`}</li>`; }).join("");
     // En grupo se puede entregar lo que ya tiene XML; las que faltan se quedan como están
     if (!d.classList.contains("ocupado")) btn.textContent = parcial ? (k === 1 ? "Entregar solo la que tiene XML" : `Entregar las ${k} que tienen XML`) : "Entregar";
