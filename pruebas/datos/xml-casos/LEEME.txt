@@ -1,0 +1,67 @@
+AUDITORÍA DE LA SUBIDA DEL XML (LandXML de Civil 3D) — casos de prueba
+Copia fija auditada: ..\index.html (= git show HEAD:index.html, versión 1.48.1, commit 4146d00)
+
+CÓMO CORRER (desde la carpeta auditoria-xml\, nunca en el puerto 8765)
+  node casos\generar-casos.js                       -> crea casos\xml\*.xml y casos\xml\lista.json
+  node pruebas\servidor.js 8791                     (en otra consola; apagarlo al terminar)
+  set NODE_PATH=C:\liberaciones-tsf3\node_modules
+  node casos\correr-casos.js [c01 c42 …]            -> cada XML por Panel > Modelo 2D (administrador) y por «Entregar a Calidad» (gabinete)
+                                                       resultado en casos\resultados-casos.json
+  node casos\correr-flujos.js [F1 … F9]             -> flujos completos (ver abajo)
+  Para probar la versión nueva: copiar el index.html nuevo encima de auditoria-xml\index.html.
+
+Todas las superficies caen sobre el eje inventado de pruebas\datos\eje-prueba.xml (frente pp-oeste), PK ~2+240.
+El registro de la entrega es SKT-TOP-02686. «HOY» = resultado con la versión 1.48.1.
+
+XML (casos\xml\)                     QUÉ DEMUESTRA                                                     HOY (entrega)
+c01-guion-bajo.xml                  «SKT_TOP_02686»                                                   RECHAZA (no tiene código)
+c02-espacios.xml                    «SKT TOP 02686»                                                   RECHAZA
+c03-minusculas-sin-ceros.xml        «skt-top-2686»                                                    acepta
+c04-copia-1.xml                     «SKT-TOP-02686 (1)»                                               acepta
+c05-raya-larga.xml                  «SKT–TOP–02686» (raya del autocorrector)                          RECHAZA
+c06-dos-codigos.xml                 «…SKT-TOP-02688_SKT-TOP-02686»: solo cuenta el primero            RECHAZA (dice que es 02688)
+c07 SKT-TOP-02686 pedestal.xml      código solo en el NOMBRE DEL ARCHIVO, superficie «Surface1»       RECHAZA
+c08-sin-codigo-una-sola.xml         una sola superficie sin código, una sola liberación               RECHAZA
+c09-codigo-en-desc.xml              código solo en desc                                               RECHAZA
+c10-cero-por-O.xml                  «SKT-T0P-02686» (cero por O)                                      RECHAZA (correcto, pero sin pista)
+c11-pegado.xml                      «PedestalSKT-TOP-02686rev2»                                       acepta
+c12-guion-espacio.xml               «SKT-TOP 02686»                                                   RECHAZA
+c20-pies.xml                        <Units><Imperial>, coordenadas en pies                            RECHAZA «a más de 250 m» (no dice «pies»);
+                                                                                                      en frente SIN eje se ACEPTA con área x10,76 (F4)
+c21-sin-caras.xml                   solo <Pnts>, sin <Faces>                                          acepta con ÁREA 0 y 0 secciones
+c22-caras-invisibles.xml            mitad de caras i="1"                                              acepta, 60 m² (correcto)
+c23-solo-breaklines.xml             sin Pnts/Faces, solo SourceData/Breaklines                        RECHAZA «no tiene puntos» (sin decir qué hacer)
+c24-varias-superficies.xml          terreno + diseño + liberación en un archivo                        acepta la liberación PERO pinta 2 errores en rojo
+c25-prefijo-ns.xml                  lx:LandXML                                                        acepta
+c26-bom-utf8.xml                    UTF-8 con BOM                                                     acepta
+c27-utf16.xml                       UTF-16 con BOM                                                    acepta
+c28-latin1.xml                      ISO-8859-1 con tilde                                              acepta, nombre guardado con «�»
+c29-ids-salteados.xml               ids no consecutivos                                               acepta
+c30-truncado.xml                    archivo cortado                                                   RECHAZA «no es un XML válido» (no dice «incompleto»)
+c31-eje.xml                         XML del eje en la entrega                                         RECHAZA (correcto)
+c32-no-landxml.xml                  KML                                                               RECHAZA (correcto)
+c33-E-N-invertidos.xml              «Este Norte Cota»                                                 RECHAZA «a más de 250 m»; en frente SIN eje se ACEPTA (F4)
+c34-sin-namespace.xml               sin xmlns                                                         acepta
+c40-pedestal-2x2.xml                pedestal 2x2 m, 9 puntos                                          acepta (4 m², 1 sección)
+c41-tres-puntos.xml                 un triángulo                                                      acepta
+c42-a-260m.xml                      poza a 260 m del eje (el incidente)                               RECHAZA «a más de 250 m»; en Modelo 2D se ofrece
+                                                                                                      como «Subir base de la capa» sin mostrar el error
+c43-a-240m.xml                      a 240 m                                                           acepta, sin comparación con diseño
+c44-vertical.xml                    muro casi vertical                                                acepta con ÁREA 0 y 0 secciones
+c45-pasa-fin-eje.xml                PK 2+540 a 2+660 (el eje termina en 2+634)                        acepta, PK recortado a 2+634.25 sin aviso
+c46-puntos-repetidos.xml            puntos duplicados                                                 acepta
+c47-otro-nombre-mismo-codigo.xml    «…02686_rev2»: con c04 en el mismo diálogo, 2 superficies         acepta las DOS (F2)
+c48-dos-codigos-grupo.xml           «…02686_SKT-TOP-02688» en entrega en grupo                        solo vale para 02686; 02688 «Falta XML» (F1)
+
+FLUJOS (correr-flujos.js)
+F1  grupo 02686+02688 con c48: la segunda queda «Falta XML» y no se puede entregar el resto del grupo.
+F2  dos XML del mismo código (c04 + c47) en un diálogo: se guardan 2 superficies para 1 liberación (doble área), no se puede quitar una.
+F3  registro sin frente: acepta cualquier XML (aquí uno a 260 m) sin revisar nada; no guarda superficie (supId "").
+F4  frente sin eje (pp-este): acepta pies (área 1.291,7 «m²» por 120 reales) y E/N invertidos sin aviso; si luego se sube el eje, la
+    superficie sigue sin PK (no se recalcula).
+F5  señal que no responde (navigator.onLine = true): 12 s sin ningún aviso; se completa sola al volver la señal (aunque se cierre el diálogo).
+F6  falla el registro después de guardar la superficie: superficie en el Modelo 2D y registro «En proceso»; aviso «error inesperado (internal)».
+F7  TIN grandes: 50.000 pts 1,3 s; 150.000 pts 4,2 s (2,9 s pantalla congelada); 300.000 pts 9,3 s (6,4 s congelada, ~300 MB de memoria);
+    documento guardado de 150.000 pts en 700x60 m: 44 KB con 36 cortes. superficiesRes: ~205 bytes y 14 valores por superficie.
+F8  Modelo 2D: XML con eje + superficie -> solo «Subir modelo del frente» (la superficie se ignora); c42 sola -> «Subir base de la capa».
+F9  captura en celular del diálogo con c24 (celular-varias-superficies.png).

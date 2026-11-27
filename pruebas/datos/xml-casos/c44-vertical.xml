@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="2026-11-27" time="10:00:00"><Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units><Application name="Autodesk Civil 3D" manufacturer="Autodesk, Inc." version="2026"/><Surfaces><Surface name="Muro_SKT-TOP-02686" desc=""><Definition surfType="TIN"><Pnts><P id="1">8301544.9599 491485.0653 797.0000</P>
+<P id="2">8301544.9599 491485.0653 800.0000</P>
+<P id="3">8301546.2447 491486.5980 797.0000</P>
+<P id="4">8301546.2447 491486.5980 800.0000</P></Pnts><Faces><F>1 2 3</F>
+<F>2 4 3</F></Faces></Definition></Surface></Surfaces></LandXML>

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="2026-11-27" time="10:00:00"><Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units><Application name="Autodesk Civil 3D" manufacturer="Autodesk, Inc." version="2026"/><Surfaces><Surface name="Pedestal de concreto_post-vaciado_SKT-TOP-02686" desc=""><Definition surfType="TIN"><Pnts><P id="1">8301545.0831 491483.6564 797.0000</P>
+<P id="2">8301545.7259 491484.4225 797.0066</P>
+<P id="3">8301546.3687 491485.1885 797.0099</P>
+<P id="4">8301544.3171 491484.2992 797.0014</P>
+<P id="5">8301544.9599 491485.0653 796.9946</P>
+<P id="6">8301545.6027 491485.8313 796.9904</P>
+<P id="7">8301543.5510 491484.9420 796.9972</P>
+<P id="8">8301544.1938 491485.7081 797.0042</P>
+<P id="9">8301544.8366 491486.4741 797.0091</P></Pnts><Faces><F>1 2 5</F>
+<F>1 5 4</F>
+<F>2 3 6</F>
+<F>2 6 5</F>
+<F>4 5 8</F>
+<F>4 8 7</F>
+<F>5 6 9</F>
+<F>5 9 8</F></Faces></Definition></Surface></Surfaces></LandXML>

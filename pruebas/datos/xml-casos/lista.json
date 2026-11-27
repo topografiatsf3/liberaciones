@@ -1,0 +1,146 @@
+[
+ [
+  "c01-guion-bajo.xml",
+  "Código con guiones bajos «SKT_TOP_02686»"
+ ],
+ [
+  "c02-espacios.xml",
+  "Código con espacios «SKT TOP 02686»"
+ ],
+ [
+  "c03-minusculas-sin-ceros.xml",
+  "Minúsculas y sin ceros «skt-top-2686»"
+ ],
+ [
+  "c04-copia-1.xml",
+  "Sufijo de copia «SKT-TOP-02686 (1)»"
+ ],
+ [
+  "c05-raya-larga.xml",
+  "Raya «–» (en dash, autocorrector de Word/Excel) en vez de guion"
+ ],
+ [
+  "c06-dos-codigos.xml",
+  "Dos códigos en un nombre: solo cuenta el primero"
+ ],
+ [
+  "c07 SKT-TOP-02686 pedestal.xml",
+  "Código SOLO en el nombre del archivo; la superficie se llama «Surface1»"
+ ],
+ [
+  "c08-sin-codigo-una-sola.xml",
+  "Una sola superficie sin código (se entrega una sola liberación)"
+ ],
+ [
+  "c09-codigo-en-desc.xml",
+  "Código solo en la descripción (desc) de la superficie"
+ ],
+ [
+  "c10-cero-por-O.xml",
+  "«T0P» con cero en vez de O (error de tipeo)"
+ ],
+ [
+  "c11-pegado.xml",
+  "Código pegado a otras letras (debe aceptarse)"
+ ],
+ [
+  "c12-guion-espacio.xml",
+  "Mezcla «SKT-TOP 02686» (espacio antes del número)"
+ ],
+ [
+  "c20-pies.xml",
+  "Unidades imperiales (pies US): coordenadas en pies"
+ ],
+ [
+  "c21-sin-caras.xml",
+  "Solo puntos, sin <Faces>"
+ ],
+ [
+  "c22-caras-invisibles.xml",
+  "Mitad de las caras con i=\"1\" (invisibles)"
+ ],
+ [
+  "c23-solo-breaklines.xml",
+  "Superficie sin Pnts/Faces: solo SourceData con Breaklines"
+ ],
+ [
+  "c24-varias-superficies.xml",
+  "Tres superficies en un archivo: terreno, diseño y la liberación"
+ ],
+ [
+  "c25-prefijo-ns.xml",
+  "Espacio de nombres con prefijo (lx:LandXML)"
+ ],
+ [
+  "c26-bom-utf8.xml",
+  "UTF-8 con BOM"
+ ],
+ [
+  "c27-utf16.xml",
+  "UTF-16 LE con BOM (guardado como «Unicode» en el Bloc de notas)"
+ ],
+ [
+  "c28-latin1.xml",
+  "ISO-8859-1 con tilde en el nombre"
+ ],
+ [
+  "c29-ids-salteados.xml",
+  "Ids de puntos no consecutivos"
+ ],
+ [
+  "c30-truncado.xml",
+  "Archivo cortado (descarga o copia incompleta)"
+ ],
+ [
+  "c31-eje.xml",
+  "XML del eje (alineamiento) en la entrega"
+ ],
+ [
+  "c32-no-landxml.xml",
+  "XML que no es LandXML (KML)"
+ ],
+ [
+  "c33-E-N-invertidos.xml",
+  "Coordenadas «Este Norte Cota» (invertidas)"
+ ],
+ [
+  "c34-sin-namespace.xml",
+  "Sin espacio de nombres"
+ ],
+ [
+  "c40-pedestal-2x2.xml",
+  "Pedestal 2 x 2 m con 9 puntos"
+ ],
+ [
+  "c41-tres-puntos.xml",
+  "Un solo triángulo (3 puntos)"
+ ],
+ [
+  "c42-a-260m.xml",
+  "Superficie a 260 m del eje (como el incidente)"
+ ],
+ [
+  "c43-a-240m.xml",
+  "Superficie a 240 m del eje (pasa)"
+ ],
+ [
+  "c44-vertical.xml",
+  "Muro casi vertical (área en planta ~0)"
+ ],
+ [
+  "c45-pasa-fin-eje.xml",
+  "Superficie que pasa el final del eje (PK 2+540 a 2+660)"
+ ],
+ [
+  "c46-puntos-repetidos.xml",
+  "Puntos repetidos (mismas coordenadas, otro id)"
+ ],
+ [
+  "c47-otro-nombre-mismo-codigo.xml",
+  "Re-entrega con otro nombre de superficie y el mismo código"
+ ],
+ [
+  "c48-dos-codigos-grupo.xml",
+  "Una superficie que cubre dos liberaciones (02686 y 02688) en una entrega en grupo"
+ ]
+]

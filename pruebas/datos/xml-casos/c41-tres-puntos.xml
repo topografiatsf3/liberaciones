@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="2026-11-27" time="10:00:00"><Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units><Application name="Autodesk Civil 3D" manufacturer="Autodesk, Inc." version="2026"/><Surfaces><Surface name="Dado_SKT-TOP-02686" desc=""><Definition surfType="TIN"><Pnts><P id="1">8301545.0215 491484.3609 797.0000</P>
+<P id="2">8301545.6643 491485.1269 797.0066</P>
+<P id="3">8301544.2555 491485.0037 797.0014</P></Pnts><Faces><F>1 2 3</F></Faces></Definition></Surface></Surfaces></LandXML>
