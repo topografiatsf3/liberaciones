@@ -203,6 +203,14 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 .xml-ok{color:var(--ec);font-weight:600;word-break:break-word}
 .xml-falta{color:var(--ob);font-weight:600}
 .xml-l small.xml-aviso{color:var(--ep);font-size:12.5px;word-break:normal}
+.xml-l small.xml-nota{word-break:normal}
+.xml-l li{align-items:center}
+.xml-q{margin-left:auto;min-height:36px;padding:0 10px}
+.xml-ent.soltar .upbtn{border-color:var(--accent);background:var(--accent-soft);border-style:solid}
+.xml-fe{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.xml-fe b{word-break:break-all;color:var(--ink)}
+.xml-fe p{flex-basis:100%}
+@media (max-width:640px),(pointer:coarse){.xml-q{min-height:44px;min-width:44px}}
 .xml-err:empty{display:none}
 .xml-err{margin-top:8px;color:var(--ob);font-size:13px}
 .xml-err p{margin:0 0 4px}
@@ -5787,11 +5795,17 @@ const nums = t => (t || "").trim().split(/\s+/).filter(Boolean).map(Number);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const mm = a => { let lo = Infinity, hi = -Infinity, t = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; t += v; } return [lo, hi, a.length ? t / a.length : 0]; };
 const limpiarSup = n => String(n || "").replace(/^SL Collection - \d+ - [\d+.]+ (\(\d+\) )?- /, "").replace(/\(\d+\)\s*$/, "").trim();
-const codigoDe = n => { const m = String(n).match(/SKT-?TOP-?(\d+)/i); return m ? fmtNumero(+m[1]) : ""; };
+// Códigos SKT-TOP de un nombre, en su forma normal (fmtNumero): tolera espacios, guion bajo y rayas (– —) entre las partes,
+// mayúsculas o minúsculas y con o sin ceros. El prefijo «SKT-TOP» va fijo aunque fmtNumero use el de Ajustes (S.config.prefijo).
+const RX_COD = /SKT[\s_\-–—]*TOP[\s_\-–—]*(\d+)/gi;
+const codigosEn = n => [...new Set([...String(n ?? "").matchAll(RX_COD)].map(m => fmtNumero(+m[1])))];
+const codigoDe = n => codigosEn(n)[0] || "";
+// «SKT-T0P-…» (cero por O): no vale, pero se avisa la causa
+const casiCodigo = n => /SKT[\s_\-–—]*T0P[\s_\-–—]*\d/i.test(n);
 const pkDeNombre = n => { const m = String(n).match(/(\d+)[_+](\d{3})_+(\d+)[_+](\d{3})/); if (!m) return null; const a = +m[1] * 1000 + +m[2], b = +m[3] * 1000 + +m[4]; return a <= b ? [a, b] : [b, a]; };
 function claseSup(n) {
   if (/^x+$/i.test(n.trim())) return "no";
-  if (/SKT-?TOP-?\d+/i.test(n) || /\d[_+]\d{3}_+\d[_+]\d{3}/.test(n) || /^\d{4}\.\d{2}\.\d{2}/.test(n) || /^\d{6}/.test(n)) return "lib";
+  if (codigoDe(n) || /\d[_+]\d{3}_+\d[_+]\d{3}/.test(n) || /^\d{4}\.\d{2}\.\d{2}/.test(n) || /^\d{6}/.test(n)) return "lib";
   return "dis";
 }
 const idSup = (subId, nombre) => subId + "~" + String(nombre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 110);
@@ -6226,6 +6240,8 @@ function prevSuperficies(nuevas, subId) {
 }
 async function guardarSuperficies(lst, subId, msg) {
   const mapa = MOD.sup[subId] ||= new Map(), res = MOD.res[subId] ||= {};
+  // El lote espera la respuesta del servidor: con la señal colgada se dice que sigue guardando (como en «escribir»)
+  const lento = setTimeout(() => toast(`Guardando ${lst.length === 1 ? "la superficie" : lst.length + " superficies"}… la señal está lenta. No cierres la app hasta que termine.`, "pend"), 8000);
   try {
     for (let i = 0; i < lst.length; i += 200) {
       const b = writeBatch(db), r = {};
@@ -6238,7 +6254,7 @@ async function guardarSuperficies(lst, subId, msg) {
     }
     if (msg !== false) toast(msg || (lst.length === 1 ? "Superficie guardada" : `${lst.length} superficies guardadas`));
     return true;
-  } catch (e) { toast("No se guardó: " + errGuardar(e), "bad"); return false; }
+  } catch (e) { toast("No se guardó: " + errGuardar(e), "bad"); return false; } finally { clearTimeout(lento); }
 }
 // Cambia el tipo o la capa de las superficies (y, si se pide, de las bases) que cumplen `cambio(d)`.
 // Se usa al renombrar una capa, al unir tipos y al cambiar la capa o el tipo de un registro con XML,
@@ -7519,7 +7535,7 @@ async function cambiarEstado(ids, datos, a, nota, okTxt, ent, desde = DESDE[a]) 
   });
   const nuevas = ent ? regs.map(r => ({ ...r, ...(typeof datos === "function" ? datos(r) : datos), estado: a })) : [];
   if (ent) entAnota(nuevas);
-  const ok = await escribir(p, (okTxt ? okTxt(regs.length) : "Guardado") + (salt ? ` · ${salt} ${salt === 1 ? "se saltó" : "se saltaron"} (ya cambiaron de estado)` : ""), "No se pudo guardar: ", { accion: ent?.accion?.(nuevas) });
+  const ok = await escribir(p, (okTxt ? okTxt(regs.length) : "Guardado") + (salt ? ` · ${salt} ${salt === 1 ? "se saltó" : "se saltaron"} (ya cambiaron de estado)` : ""), ent?.mal || "No se pudo guardar: ", { accion: ent?.accion?.(nuevas) });
   if (ent && !ok) entQuita(nuevas);
   sal.fin(ok);
   return ok ? regs.length : 0;
@@ -7738,42 +7754,85 @@ function ponerCarpeta(regs) {
   }, "Guardar");
 }
 /* ---------- XML obligatorio al entregar a Calidad ----------
-   Gabinete sube el XML de Civil 3D con la superficie de cada liberación. La superficie tiene que llevar en el nombre
-   el mismo código SKT-TOP de la liberación; si no, no se acepta. Se guarda en el Modelo 2D de su frente
-   (Panel → Modelo 2D) con el tipo y la capa de la liberación, y el registro guarda qué XML se entregó. */
+   Gabinete sube el XML de Civil 3D con la superficie de cada liberación. El código SKT-TOP se busca en el nombre de la
+   superficie; si no está, en su descripción y, si el archivo trae una sola, en el nombre del archivo. Con otro código no
+   se acepta. Se guarda en el Modelo 2D de su frente (Panel → Modelo 2D) con el tipo y la capa de la liberación, y el
+   registro guarda qué XML se entregó. En el diálogo queda una superficie por código: la última que se sube reemplaza. */
 const codigosDe = r => [...new Set([r.numero, ...(r.protocolos || []).map(x => x.numero)].filter(Boolean).map(c => codigoDe(c) || c))];
+// Un error de lectura que no diga qué hacer se completa
+const conQueHacer = m => { m = String(m || "").replace(/\.\s*$/, ""); return m.charAt(0).toUpperCase() + m.slice(1) + (/civil 3d/i.test(m) ? "." : ". Vuelve a exportarlo desde Civil 3D (LandXML) y súbelo otra vez."); };
+const lista3 = a => a.slice(0, 3).map(x => `«${x}»`).join(", ") + (a.length > 3 ? ` y ${a.length - 3} más` : "");
+// Lee los XML y deja en «xmls» (id del registro → superficies aceptadas) lo que vale; devuelve los errores de cada archivo
 async function xmlParaEntrega(files, regs, xmls) {
-  const errs = [], ej = codigosDe(regs[0])[0] || fmtNumero(123);
+  const malos = [], una = regs.length === 1, ej = codigosDe(regs[0])[0] || fmtNumero(123);
+  const deQuien = una ? `la liberación que entregas (${codigosDe(regs[0]).join(", ")})` : "ninguna de las liberaciones que entregas";
+  const poner = (r, it) => {
+    const lst = xmls.get(r.id) || [], i = lst.findIndex(x => x.codigo === it.codigo), a = lst[i];
+    if (a && (a.archivo !== it.archivo || a.nombre !== it.nombre)) it.notas.push(`Reemplaza a «${a.nombre}» (${a.archivo}).`);
+    if (i >= 0) lst[i] = it; else lst.push(it);
+    xmls.set(r.id, lst);
+  };
   for (const f of files) {
-    let d; try { d = leerXml(await f.text()); } catch (e) { errs.push(`${f.name}: ${e.message}.`); continue; }
+    const errs = [], hechos = [];
+    let d; try { d = leerXml(await f.text()); } catch (e) { malos.push({ archivo: f.name, errs: [conQueHacer(e.message)] }); continue; }
     const sups = xTodos(d, "Surface").filter(s => xUno(s, "Definition"));
-    if (!sups.length) { errs.push(`${f.name}: no trae ninguna superficie (TIN). Exporta desde Civil 3D la superficie de la liberación.`); continue; }
-    for (const s of sups) {
-      const nombre = (s.getAttribute("name") || "Superficie").trim(), cod = codigoDe(nombre);
-      if (!cod) { errs.push(`«${nombre}» (${f.name}) no tiene código en el nombre. En Civil 3D ponle el código de la liberación, por ejemplo ${ej}.`); continue; }
-      const r = regs.find(x => codigosDe(x).includes(cod));
-      if (!r) { errs.push(`«${nombre}» es ${cod} y no es el mismo código de ${regs.length === 1 ? "la liberación que entregas (" + codigosDe(regs[0]).join(", ") + ")" : "ninguna de las liberaciones que entregas"}. No se sube.`); continue; }
-      const subId = r.subestructuraId || "";
-      let sup = null;
-      if (subId) {
-        await cargarModelo(subId);
-        try { sup = supDesdeTin(s, subId, MOD.secc[subId] || null); } catch (e) { errs.push(`${f.name}: ${e.message}`); continue; }
-      }
-      const lst = xmls.get(r.id) || [], it = { nombre, codigo: cod, archivo: f.name, sup, aviso: sup ? avisoLejos(sup, subId, true) : "" }, i = lst.findIndex(x => x.nombre === nombre);
-      if (i >= 0) lst[i] = it; else lst.push(it);
-      xmls.set(r.id, lst);
+    if (!sups.length) { malos.push({ archivo: f.name, errs: ["No trae ninguna superficie (TIN). En Civil 3D exporta a LandXML la superficie de la liberación y súbela."] }); continue; }
+    const cands = sups.map(s => {
+      const nombre = (s.getAttribute("name") || "Superficie").trim();
+      let cods = codigosEn(nombre), en = "nombre";
+      if (!cods.length) { cods = codigosEn(s.getAttribute("desc")); en = "descripcion"; }
+      if (!cods.length && sups.length === 1) { cods = codigosEn(f.name); en = "archivo"; }
+      return { s, nombre, cods, en: cods.length ? en : "ninguno" };
+    });
+    // La geometría se calcula una vez por frente
+    const geo = async (c, r) => { const subId = r.subestructuraId || ""; if (!subId) return null; const k = "g" + subId; if (!(k in c)) { await cargarModelo(subId); c[k] = supDesdeTin(c.s, subId, MOD.secc[subId] || null); } return c[k]; };
+    const item = async (c, r, codigo, en) => {
+      const sup = await geo(c, r), notas = [];
+      if (en === "archivo") notas.push(`El código se tomó del nombre del archivo: la superficie se llama «${c.nombre}».`);
+      if (en === "descripcion") notas.push(`El código se tomó de la descripción de la superficie «${c.nombre}».`);
+      return { nombre: c.nombre, codigo, en, archivo: f.name, sup, notas, aviso: sup ? avisoLejos(sup, r.subestructuraId, true) : "" };
+    };
+    for (const c of cands.filter(c => c.cods.length)) {
+      const rs = regs.filter(r => codigosDe(r).some(k => c.cods.includes(k)));
+      const quien = c.en === "archivo" ? `El archivo es ${c.cods.join(" y ")} (su superficie «${c.nombre}» no trae código),` : `La superficie «${c.nombre}» es ${c.cods.join(" y ")},`;
+      if (!rs.length) { errs.push(`${quien} que no es de ${deQuien}. No se acepta: sube el XML de ${una ? codigosDe(regs[0])[0] : "cada una"} o, si el código está mal, corrígelo en Civil 3D.`); continue; }
+      try {
+        const ajenos = c.cods.filter(k => !rs.some(r => codigosDe(r).includes(k)));
+        for (const r of rs) for (const k of codigosDe(r).filter(k => c.cods.includes(k))) {
+          const it = await item(c, r, k, c.en);
+          if (ajenos.length) it.notas.push(`También trae ${ajenos.join(", ")}, que no ${ajenos.length === 1 ? "es" : "son"} de esta entrega.`);
+          poner(r, it); hechos.push(it);
+        }
+      } catch (e) { errs.push(conQueHacer(e.message)); }
     }
+    const sinCod = cands.filter(c => !c.cods.length), casi = sinCod.filter(c => casiCodigo(c.nombre));
+    if (hechos.length) { if (sinCod.length) hechos[0].notas.push(`Se ${sinCod.length === 1 ? "ignoró 1 superficie" : `ignoraron ${sinCod.length} superficies`} sin código: ${sinCod.map(c => c.nombre).join(", ")}.`); }
+    else if (casi.length) errs.push(`«${casi[0].nombre}» no trae un código válido: ¿un cero en lugar de la O en «TOP»? Corrige el nombre en Civil 3D (por ejemplo ${ej}) y súbelo otra vez.`);
+    else if (sinCod.length === 1 && cands.length === 1) {
+      // Una sola superficie sin código para una sola liberación: se acepta, con aviso y «Quitar», salvo que ya tenga la suya
+      const c = sinCod[0], r = regs[0], cods = una ? codigosDe(r) : [], ya = cods.length === 1 && (xmls.get(r.id) || []).find(x => x.codigo === cods[0]);
+      if (!una) errs.push(`La superficie «${c.nombre}» no trae código SKT-TOP y entregas ${regs.length} liberaciones: no se sabe de cuál es. En Civil 3D ponle el código en el nombre (por ejemplo ${ej}) o ponlo en el nombre del archivo, y súbelo otra vez.`);
+      else if (cods.length !== 1) errs.push(`La superficie «${c.nombre}» no trae código SKT-TOP y esta liberación tiene ${cods.length ? "varios (" + cods.join(", ") + ")" : "ninguno"}: no se sabe de cuál es. En Civil 3D ponle el código en el nombre y súbelo otra vez.`);
+      else if (ya) errs.push(`La superficie «${c.nombre}» no trae código SKT-TOP y ${cods[0]} ya tiene su XML (${ya.archivo}). No se usa; si es la buena, quita la otra y súbela otra vez.`);
+      else try { const it = await item(c, r, cods[0], "ninguno"); it.sinCod = `Esta superficie no trae el código ${cods[0]} en el nombre. Se entrega como la de esta liberación; si no lo es, quítala.`; poner(r, it); }
+      catch (e) { errs.push(conQueHacer(e.message)); }
+    } else if (sinCod.length && !errs.length) errs.push(`Trae ${sinCod.length} superficies y ninguna tiene el código en el nombre (${lista3(sinCod.map(c => c.nombre))}). En Civil 3D ponle el código de la liberación (por ejemplo ${ej}) a su superficie y súbela otra vez.`);
+    if (errs.length) malos.push({ archivo: f.name, errs });
   }
-  return errs;
+  return malos;
 }
 // Superficies al Modelo 2D de su frente; devuelve false si no se pudieron guardar
 async function guardarSupEntrega(regs, xmls) {
-  const porSub = new Map();
+  const porSub = new Map(), vistos = new Map();
   regs.forEach(r => (xmls.get(r.id) || []).forEach(x => {
     if (!x.sup) return;
     const subId = r.subestructuraId, tipoId = r.tipoId || "", capa = normCapa(capaDe(r), subId, tipoId);
-    const s = { ...x.sup, codigo: x.codigo, tipoId, capa, archivo: x.archivo, liberacionId: r.id };
-    x.supId = s.id; x.grupo = grupoDe(tipoId, capa);
+    // Sin el código en su nombre («Surface1»), el id lleva el código: dos liberaciones exportadas con el mismo nombre no se pisan
+    const id = x.en === "nombre" ? x.sup.id : idSup(subId, x.codigo + " " + x.nombre);
+    // Una superficie con dos códigos del grupo se guarda una vez (su área no cuenta doble); la otra liberación apunta a ella
+    if (vistos.has(id)) { x.supId = id; x.grupo = vistos.get(id); return; }
+    const s = { ...x.sup, id, codigo: x.codigo, tipoId, capa, archivo: x.archivo, liberacionId: r.id };
+    x.supId = id; x.grupo = grupoDe(tipoId, capa); vistos.set(id, x.grupo);
     (porSub.get(subId) || porSub.set(subId, []).get(subId)).push(s);
   }));
   for (const [subId, lst] of porSub) {
@@ -7788,44 +7847,86 @@ async function entregar(ids0) {
   if (entregando) return; entregando = true;
   let c; try { c = await completos(ids0); } finally { entregando = false; }
   if (c.faltan.length) { toast(motivoFalta(c), "bad"); return; }
-  const regs = c.regs, ids = regs.map(r => r.id), n = regs.length; if (!n) return;
+  const regs = c.regs, n = regs.length; if (!n) return;
   const comun = regs.length && regs.every(r => r.carpeta && r.carpeta === regs[0].carpeta) ? regs[0].carpeta : "";
-  const xmls = new Map(), ej = (regs[0] && codigosDe(regs[0])[0]) || fmtNumero(123);
+  const xmls = new Map(), fallos = new Map(), ej = (regs[0] && codigosDe(regs[0])[0]) || fmtNumero(123);
+  const tiene = r => (xmls.get(r.id) || []).length > 0;
+  let general = "", leyendo = 0, cola = Promise.resolve(), claves = [];
   // Quién entregó y cuándo (la fecha de entrega la elige la persona y puede ser de otro día; esto es la hora real del servidor).
   // En grupo, al cerrarse el diálogo se abre solo «Entregado hoy»; de una en una, el aviso lleva el botón «Ver lo entregado hoy (N)».
   const quien = () => ({ entregadoPor: S.email, entregadoNombre: S.perfil?.nombre || S.user?.displayName || S.email, entregadoEn: serverTimestamp() });
   const entAviso = { accion: rs => n === 1 && rs.length === 1 ? { t: `Ver lo entregado hoy (${entLista().length})`, fn: abrirEntregadoHoy } : null };
+  // Soltar un archivo fuera de la zona no debe abrirlo el navegador (se perdería lo cargado)
+  const conArchivos = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  const noAbrir = e => { if (conArchivos(e)) e.preventDefault(); };
+  addEventListener("dragover", noAbrir); addEventListener("drop", noAbrir);
   let verHoy = false;
   const d = dialogo(n === 1 ? "Entregar a Calidad" : `Entregar ${n} a Calidad`, `<div class="grid"><div class="f"><label for="dFe">Fecha de entrega a Calidad</label><input id="dFe" name="fecha" type="date" value="${hoyISO()}" required></div><div class="f"><label for="dCargo">N° de cargo <span class="opt">(opcional)</span></label><input id="dCargo" name="cargo" placeholder="Ej. 2025-11-06-01"></div></div>${campoCarpeta(comun)}
     <div class="f xml-ent"><span class="flabel">Superficie liberada (XML)</span>
       <label class="upbtn"><input type="file" id="dXml" accept=".xml,text/xml,application/xml" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>Subir XML</label>
-      <div class="hint">Exporta de Civil 3D la superficie ${n === 1 ? "de la liberación" : "de cada liberación (puedes elegir varios XML a la vez)"} con su código en el nombre, por ejemplo <span class="mono">${esc(ej)}</span>. Si no tiene el mismo código, no se acepta.</div>
+      <div class="hint">Exporta de Civil 3D la superficie ${n === 1 ? "de la liberación" : "de cada liberación"} con su código en el nombre, por ejemplo <span class="mono">${esc(ej)}</span>. ${n === 1 ? "También puedes soltar el XML aquí." : "Puedes elegir varios XML a la vez o soltarlos aquí."} Si trae otro código, no se acepta.</div>
       <ul class="xml-l" id="dXmlL"></ul><div class="xml-err" id="dXmlE" role="alert"></div></div>`,
     o => {
       if (!o.fecha) return false;
-      const carpeta = (o.carpeta || "").trim();
-      const faltan = regs.filter(r => !(xmls.get(r.id) || []).length);
-      if (faltan.length) { toast(faltan.length === 1 ? `Falta el XML de la superficie ${codigosDe(faltan[0])[0] || ""}.` : `Faltan ${faltan.length} XML: ${faltan.slice(0, 3).map(r => codigosDe(r)[0]).join(", ")}${faltan.length > 3 ? "…" : ""}.`, "bad"); d.querySelector(".xml-ent .upbtn")?.focus(); return false; }
+      if (leyendo) { toast("Espera a que se terminen de leer los XML.", "bad"); return false; }
+      const listos = regs.filter(tiene), faltan = regs.filter(r => !tiene(r)), ids = listos.map(r => r.id);
+      if (!listos.length) { toast(faltan.length === 1 ? `Falta el XML de la superficie ${codigosDe(faltan[0])[0] || ""}. Súbelo con «Subir XML».` : `Faltan ${faltan.length} XML: ${faltan.slice(0, 3).map(r => codigosDe(r)[0]).join(", ")}${faltan.length > 3 ? "…" : ""}. Súbelos con «Subir XML».`, "bad"); return false; }
       if (!navigator.onLine) { toast("Sin señal: para entregar con el XML se necesita conexión.", "bad"); return false; }
+      general = ""; pintarE();
+      const carpeta = (o.carpeta || "").trim();
       recordarCarpeta(carpeta);
       const nota = [o.cargo ? "Cargo " + o.cargo : "", carpeta ? "Carpeta: " + carpeta : ""].filter(Boolean).join(" · ");
+      const resto = faltan.length ? ` · ${faltan.length} sin XML ${faltan.length === 1 ? "sigue" : "siguen"} en proceso` : "";
       // Sin carpeta no se escribe: una entrega en grupo no borra la que ya tenía cada registro
-      return guardarSupEntrega(regs, xmls).then(ok => !ok ? false : cambiarEstado(ids, r => ({ fechaEntrega: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), numeroCargo: o.cargo, ...quien(), ...(carpeta ? { carpeta } : {}),
-        xmlEntrega: (xmls.get(r.id) || []).map(x => ({ archivo: x.archivo, superficie: x.nombre, codigo: x.codigo, supId: x.supId || "", subId: r.subestructuraId || "", grupo: x.grupo || "" })) }),
-        "EC", (nota ? nota + " · " : "") + "XML: " +regs.map(r => (xmls.get(r.id) || []).map(x => x.archivo).join(", ")).filter(Boolean).join(" · "), k => `${k} ${k === 1 ? "entregada" : "entregadas"} a Calidad`, entAviso).then(k => { if (!k) return false; verHoy = n > 1; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); S.bandeja.sel.clear(); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids); }));
-    }, "Entregar", { cargando: "Entregando…", alCerrar: () => { if (verHoy) { verHoy = false; setTimeout(abrirEntregadoHoy, MOV.d * 1.7); } } });
-  const ul = d.querySelector("#dXmlL"), er = d.querySelector("#dXmlE");
+      return guardarSupEntrega(listos, xmls).then(ok => {
+        if (!ok) { general = "No se guardó nada (ni la superficie ni el registro). Revisa la señal y pulsa «Entregar» otra vez."; pintarE(); return false; }
+        // Si falla el registro, la superficie ya está en el Modelo 2D: al reintentar se reemplaza por su id, no se duplica
+        const conSup = listos.some(r => (xmls.get(r.id) || []).some(x => x.sup));
+        return cambiarEstado(ids, r => ({ fechaEntrega: Timestamp.fromDate(new Date(o.fecha + "T12:00:00")), numeroCargo: o.cargo, ...quien(), ...(carpeta ? { carpeta } : {}),
+          xmlEntrega: (xmls.get(r.id) || []).map(x => ({ archivo: x.archivo, superficie: x.nombre, codigo: x.codigo, supId: x.supId || "", subId: r.subestructuraId || "", grupo: x.grupo || "", ...(x.en !== "nombre" ? { codigoEn: x.en } : {}) })) }),
+          "EC", (nota ? nota + " · " : "") + "XML: " + listos.map(r => (xmls.get(r.id) || []).map(x => x.archivo).join(", ")).filter(Boolean).join(" · "), k => `${k} ${k === 1 ? "entregada" : "entregadas"} a Calidad${resto}`,
+          conSup ? { ...entAviso, mal: "La superficie ya quedó guardada; el registro no: " } : entAviso).then(k => {
+          if (!k) { if (conSup) { general = "La superficie ya quedó guardada en el Modelo 2D; el registro no. Pulsa «Entregar» otra vez (la superficie se reemplaza, no se duplica)."; pintarE(); } return false; }
+          verHoy = n > 1; d.hecho(k === 1 ? "Entregada a Calidad" : `${k} entregadas a Calidad`); S.bandeja.sel.clear(); S.bandeja.epHist = S.bandeja.epHist.filter(r => !ids.includes(r.id)); if (S.view === "bandeja") pintarBandeja(); cerrarFichaDe(ids);
+        });
+      });
+    }, "Entregar", { cargando: "Entregando…", alCerrar: () => { removeEventListener("dragover", noAbrir); removeEventListener("drop", noAbrir); if (verHoy) { verHoy = false; setTimeout(abrirEntregadoHoy, MOV.d * 1.7); } } });
+  const ul = d.querySelector("#dXmlL"), er = d.querySelector("#dXmlE"), zona = d.querySelector(".xml-ent"), btn = d.querySelector("[type=submit]");
   const pintarX = () => {
-    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? `<span class="xml-ok">✓ ${l.map(x => esc(x.nombre)).join(", ")}</span><small>${esc([...new Set(l.map(x => x.archivo))].join(", "))}</small>${l.filter(x => x.aviso).map(x => `<small class="xml-aviso">${esc(x.aviso)}</small>`).join("")}` : '<span class="xml-falta">Falta XML</span>'}</li>`; }).join("");
+    const k = regs.filter(tiene).length, parcial = k > 0 && k < n;
+    ul.innerHTML = regs.map(r => { const l = xmls.get(r.id) || []; return `<li><span class="mono">${esc(codigosDe(r).join(", ") || "Sin código")}</span>${l.length ? l.map(x => `<span class="xml-ok">✓ ${esc(x.nombre)}</span><button type="button" class="mini xml-q" data-q="${esc(r.id)}" data-c="${esc(x.codigo)}" aria-label="Quitar ${esc(x.nombre)}">Quitar</button><small>${esc(x.archivo)}</small>${x.sinCod ? `<small class="xml-aviso">${esc(x.sinCod)}</small>` : ""}${x.aviso ? `<small class="xml-aviso">${esc(x.aviso)}</small>` : ""}${x.notas.map(t => `<small class="xml-nota">${esc(t)}</small>`).join("")}`).join("")
+      : `<span class="xml-falta">Falta XML</span>${parcial ? '<small class="xml-nota">No se entrega: sigue «En proceso» hasta que subas su XML.</small>' : ""}`}</li>`; }).join("");
+    // En grupo se puede entregar lo que ya tiene XML; las que faltan se quedan como están
+    if (!d.classList.contains("ocupado")) btn.textContent = parcial ? (k === 1 ? "Entregar solo la que tiene XML" : `Entregar las ${k} que tienen XML`) : "Entregar";
+  };
+  const pintarE = () => {
+    claves = [...fallos.keys()];
+    er.innerHTML = leyendo ? '<p class="muted">Leyendo XML…</p>' : (general ? `<p>${esc(general)}</p>` : "") + claves.map((a, i) => `<div class="xml-fe"><b>${esc(a)}</b><button type="button" class="mini xml-q" data-qa="${i}" aria-label="Quitar ${esc(a)}">Quitar</button>${fallos.get(a).map(t => `<p>${esc(t)}</p>`).join("")}</div>`).join("");
+  };
+  // Los archivos se leen de uno en uno aunque se elijan y se suelten a la vez
+  const procesar = fl => {
+    leyendo++; pintarE();
+    cola = cola.then(async () => {
+      const xs = fl.filter(f => /\.xml$/i.test(f.name) || /xml/i.test(f.type)), antes = [...fallos.keys()];
+      general = "";
+      fl.filter(f => !xs.includes(f)).forEach(f => fallos.set(f.name, ["No es un XML. Sube el LandXML que exportaste de Civil 3D."]));
+      const malos = await xmlParaEntrega(xs, regs, xmls);
+      xs.forEach(f => fallos.delete(f.name)); malos.forEach(m => fallos.set(m.archivo, m.errs));
+      // Con todas las superficies listas, los errores de antes ya no hacen falta (los de estos archivos se quedan a la vista)
+      if (regs.every(tiene)) antes.filter(a => !fl.some(f => f.name === a)).forEach(a => fallos.delete(a));
+    }).catch(e => { console.error(e); general = "No se pudieron leer los XML: " + errGuardar(e); }).finally(() => { leyendo--; pintarX(); pintarE(); });
   };
   pintarX();
-  d.querySelector("#dXml").addEventListener("change", async e => {
-    const fl = await tomarArchivos(e.target); if (!fl.length) return;
-    er.innerHTML = '<p class="muted">Leyendo XML…</p>';
-    const errs = await xmlParaEntrega(fl, regs, xmls);
-    er.innerHTML = errs.map(t => `<p>${esc(t)}</p>`).join("");
-    pintarX();
+  d.querySelector("#dXml").addEventListener("change", async e => { const fl = await tomarArchivos(e.target); if (fl.length) procesar(fl); });
+  d.addEventListener("click", e => {
+    const q = e.target.closest("[data-q]"), qa = e.target.closest("[data-qa]");
+    if (q) { const l = (xmls.get(q.dataset.q) || []).filter(x => x.codigo !== q.dataset.c); if (l.length) xmls.set(q.dataset.q, l); else xmls.delete(q.dataset.q); pintarX(); }
+    if (qa) { fallos.delete(claves[+qa.dataset.qa]); general = ""; pintarE(); }
   });
+  // Todo el diálogo recibe los XML que se sueltan encima
+  d.addEventListener("dragover", e => { if (!conArchivos(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; zona.classList.add("soltar"); });
+  d.addEventListener("dragleave", e => { if (!d.contains(e.relatedTarget)) zona.classList.remove("soltar"); });
+  d.addEventListener("drop", e => { if (!conArchivos(e)) return; e.preventDefault(); zona.classList.remove("soltar"); const fl = [...e.dataTransfer.files]; if (fl.length) procesar(fl); });
 }
 // Devolver a pendientes se puede deshacer, así que no pide confirmación: el aviso trae «Deshacer»
 async function reabrir(r) {
