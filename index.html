@@ -137,6 +137,7 @@ body:has(#fLib:not([hidden])) .toast{bottom:calc(var(--nav-h) + 80px + env(safe-
 /* Solo las etiquetas de campo (sin clase): las casillas y botones con etiqueta conservan su propio estilo */
 .f label:not([class]),.flabel{display:block;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
 .f label .opt{font-weight:400;text-transform:none;letter-spacing:0}
+.pkw{display:flex;gap:6px;align-items:stretch}.pkw input{flex:1;min-width:0}.pkneg{min-width:44px;min-height:44px;font-size:16px}
 .f input,.f select,.f textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px;transition:border-color .15s,box-shadow .15s}
 .f input:hover,.f select:hover,.f textarea:hover{border-color:var(--line-strong)}
 .f textarea{min-height:84px;resize:vertical}
@@ -1800,13 +1801,15 @@ const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSO
 S.panel.zoom = ls.get("lib.panelZoom", false); S.panel.vista = ls.get("lib.panelVista", innerWidth < CORTE_CELULAR ? "lista" : "perfil");
 
 /* ---------- Progresivas ---------- */
+// Antes del 0+000 la progresiva es negativa («-0+050» o «-50»); el formulario la acepta hasta PK_MIN
+const PK_MIN = -200;
 function leerPk(t) {
-  const s = String(t ?? "").trim().replace(/\s+/g, "").replace(",", ".");
+  let s = String(t ?? "").trim().replace(/\s+/g, "").replace(",", ".");
   if (!s) return null;
-  let m = s.match(/^(\d+)\+(\d{1,3}(?:\.\d+)?)$/);
-  if (m) return Math.round((parseInt(m[1], 10) * 1000 + parseFloat(m[2])) * 100) / 100;
-  if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
-  return NaN;
+  const neg = /^[-−–]/.test(s); if (neg) s = s.slice(1); // guion, signo menos o raya (la pone el autocorrector)
+  const m = s.match(/^(\d+)\+(\d{1,3}(?:\.\d+)?)$/);
+  const v = m ? Math.round((parseInt(m[1], 10) * 1000 + parseFloat(m[2])) * 100) / 100 : /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  return neg && v ? -v : v;
 }
 function fmtPk(v) {
   if (v === null || v === undefined || v === "" || isNaN(v)) return "";
@@ -2194,7 +2197,7 @@ addEventListener("appinstalled", () => { window.__inst = null; pintarInstalar();
 /* ---------- Versión de la app y actualizaciones ---------- */
 // Número de versión de la app (sube con cada publicación; es el mismo de la copia guardada en sw.js)
 // Versión: grande.mediano.mínimo (1.43.0 es la antigua «versión 43»). Mínimo: arreglo chico; mediano: función nueva o cambio que se nota; grande: rediseño o cambio de reglas
-const VERSION_APP = "1.49.0";
+const VERSION_APP = "1.49.1";
 // Versión nueva: si se acaba de abrir la app y aún no se escribió nada, se recarga sola;
 // si ya se está trabajando, se avisa y se actualiza cuando la persona quiera
 function hayAlgoEscrito() {
@@ -3148,8 +3151,8 @@ function pintarForm() {
       ${(() => { const u = ls.get(ULT(), {}); return !E && !f.sinPk && !f.pkInicio && u.pkFin != null && u.largo > 0 && u.subestructuraId === f.subestructuraId && u.tipoId === f.tipoId ? `<button type="button" class="sig" id="bSig"><span>Siguiente tramo</span><b class="mono">${fmtPk(u.pkFin)} – ${fmtPk(u.pkFin + u.largo)}</b>${u.capa ? `<span>${esc(u.capa)}</span>` : ""}</button>` : ""; })()}
       <label class="check"><input type="checkbox" id="iSinPk" ${f.sinPk ? "checked" : ""}> No aplica progresiva (caseta, punto, ubicación)</label>
       <div class="grid" id="gPk" ${f.sinPk ? "hidden" : ""}>
-        <div class="f"><label for="iPk1">PK inicio</label><input id="iPk1" name="pkInicio" class="mono" inputmode="decimal" placeholder="Ej.: 2+140" value="${esc(f.pkInicio)}" autocomplete="off"></div>
-        <div class="f"><label for="iPk2">PK final</label><input id="iPk2" name="pkFin" class="mono" inputmode="decimal" placeholder="Ej.: 2+180" value="${esc(f.pkFin)}" autocomplete="off"></div>
+        <div class="f"><label for="iPk1">PK inicio</label><div class="pkw"><input id="iPk1" name="pkInicio" class="mono" inputmode="decimal" placeholder="Ej.: 2+140" value="${esc(f.pkInicio)}" autocomplete="off"><button type="button" class="mini pkneg" data-pkneg="iPk1" aria-label="Cambiar el signo del PK inicio (antes del 0+000 es negativo)" title="Antes del 0+000: progresiva negativa">±</button></div></div>
+        <div class="f"><label for="iPk2">PK final</label><div class="pkw"><input id="iPk2" name="pkFin" class="mono" inputmode="decimal" placeholder="Ej.: 2+180" value="${esc(f.pkFin)}" autocomplete="off"><button type="button" class="mini pkneg" data-pkneg="iPk2" aria-label="Cambiar el signo del PK final (antes del 0+000 es negativo)" title="Antes del 0+000: progresiva negativa">±</button></div></div>
       </div>
       <div class="grid">
         <div class="f"><label for="iCota">Cota <span class="opt">(opcional)</span></label><div class="inrow"><input id="iCota" name="cota" inputmode="decimal" placeholder="Ej.: 769.63" value="${esc(f.cota)}"><button type="button" class="mini" id="bVar">Variable</button></div></div>
@@ -3410,6 +3413,11 @@ function conectarForm() {
     // Si se corrige a mano, las dos lecturas se van
     $("#" + id).addEventListener("input", e => { if (e.target.closest(".f").querySelector(".pk-amb") && !pkAmbiguo(e.target.value)) revisarPk(); });
   }
+  // «±» pone o quita el signo menos (en el celular el teclado numérico no lo trae)
+  document.querySelectorAll("#fLib [data-pkneg]").forEach(b => b.addEventListener("click", () => {
+    const i = $("#" + b.dataset.pkneg), s = i.value.trim(); i.value = /^[-−–]/.test(s) ? s.slice(1) : "-" + s;
+    const v = leerPk(i.value); if (!pkAmbiguo(i.value) && v != null && !isNaN(v)) i.value = fmtPk(v); revisarPk();
+  }));
   pintarAmbPk();
   fm.addEventListener("click", async e => {
     const pa = e.target.closest("[data-pkamb]");
@@ -3438,8 +3446,8 @@ const maxFecha = () => localInput(new Date(Date.now() + MARGEN_FECHA));
 // Un PK sin «+» con coma o punto y justo tres cifras («2,500», «2.500») casi siempre es 2+500, pero se leería 2,5 m:
 // en el formulario no se acepta en silencio, se elige una de las dos lecturas (leerPk no cambia para el resto de la app)
 function pkAmbiguo(t) {
-  const s = String(t ?? "").trim().replace(/\s+/g, ""), m = s.match(/^(\d+)[.,](\d{3})$/);
-  return m ? [fmtPk(parseInt(m[1], 10) * 1000 + parseInt(m[2], 10)), fmtPk(leerPk(s))] : null;
+  const s = String(t ?? "").trim().replace(/\s+/g, ""), m = s.match(/^([-−–]?)(\d+)[.,](\d{3})$/);
+  return m ? [fmtPk((m[1] ? -1 : 1) * (parseInt(m[2], 10) * 1000 + parseInt(m[3], 10))), fmtPk(leerPk(s))] : null;
 }
 const msgAmbPk = (t, a) => `Elige cómo se lee «${String(t).trim()}»: ${a[0]} o ${a[1]}.`;
 // PK inicio y final del formulario: sus valores y los errores, los mismos al salir del campo y al guardar.
@@ -3447,8 +3455,9 @@ const msgAmbPk = (t, a) => `Elige cómo se lee «${String(t).trim()}»: ${a[0]} 
 function revisarPks(t1, t2, op = {}) {
   const p1 = leerPk(t1), p2 = leerPk(t2), a1 = pkAmbiguo(t1), a2 = pkAmbiguo(t2), err = {};
   const menor = (op.guardar || !a1) && p1 != null && p2 != null && !isNaN(p1) && !isNaN(p2) && p2 < p1;
-  const ini = a1 ? msgAmbPk(t1, a1) : Number.isNaN(p1) ? "Escríbelo como 2+140 o 2140." : op.pide && p1 == null ? "Indica el PK inicio o marca «No aplica»." : "";
-  const fin = a2 ? msgAmbPk(t2, a2) : Number.isNaN(p2) ? "Escríbelo como 2+180 o 2180." : menor ? "El PK final no puede ser menor que el inicio." : "";
+  const bajo = p => p != null && p < PK_MIN, MSG_BAJO = `Antes del 0+000 la progresiva llega hasta ${fmtPk(PK_MIN)}.`;
+  const ini = a1 ? msgAmbPk(t1, a1) : Number.isNaN(p1) ? "Escríbelo como 2+140 o 2140 (antes del 0+000: -0+050)." : bajo(p1) ? MSG_BAJO : op.pide && p1 == null ? "Indica el PK inicio o marca «No aplica»." : "";
+  const fin = a2 ? msgAmbPk(t2, a2) : Number.isNaN(p2) ? "Escríbelo como 2+180 o 2180 (antes del 0+000: -0+050)." : bajo(p2) ? MSG_BAJO : menor ? "El PK final no puede ser menor que el inicio." : "";
   // El primer campo con error recibe el foco al guardar: el mismo orden de siempre (el final va primero si ya fallaba antes de mirar si el inicio es ambiguo o falta)
   if (fin && (Number.isNaN(p2) || menor) && !Number.isNaN(p1)) err.pkFin = fin;
   if (ini) err.pkInicio = ini;
@@ -3808,7 +3817,7 @@ function textoBusqueda(r) {
 // Palabras de una búsqueda (sin tildes); un registro coincide si tiene todas
 const terminos = q => sinTilde(q).trim().split(/\s+/).filter(Boolean);
 // Un PK escrito («2+500», «0+060.5») coincide también si cae dentro del tramo del registro (inicio y fin inclusive)
-const pkTermino = x => /^\d+\+\d{3}(\.\d+)?$/.test(x) ? leerPk(x) : null;
+const pkTermino = x => /^-?\d+\+\d{3}(\.\d+)?$/.test(x) ? leerPk(x) : null;
 const enTramo = (r, p) => p != null && r.pkInicio != null && r.pkFin != null && p >= Math.min(r.pkInicio, r.pkFin) && p <= Math.max(r.pkInicio, r.pkFin);
 // Texto guardado por registro (un registro que cambia llega como otro objeto). Se rehace si cambian las listas (los nombres
 // de frente, tipo, topógrafo, equipo y actividad van en el texto) o si se cambió en el sitio la capa, el tipo, el topógrafo o el frente
@@ -4797,6 +4806,8 @@ function rangoPanel(sub, conPk, visRecs) {
   const P = S.panel, vals = conPk.flatMap(r => [r.pkInicio, r.pkFin ?? r.pkInicio]);
   let fr0 = sub.pkMin, fr1 = sub.pkMax;
   if (fr0 == null) fr0 = vals.length ? Math.min(...vals) : 0;
+  // Lo registrado antes del 0+000 (hasta PK_MIN) se ve en el perfil y no cuenta como fuera del frente
+  const vmin = vals.length ? Math.min(...vals) : null; if (fr0 <= 0 && vmin != null && vmin < fr0 && vmin >= PK_MIN) fr0 = vmin;
   if (fr1 == null) fr1 = vals.length ? Math.max(...vals) : fr0 + 100;
   if (fr1 - fr0 < 10) fr1 = fr0 + 10;
   let x0 = fr0, x1 = fr1;

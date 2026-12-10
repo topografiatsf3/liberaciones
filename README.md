@@ -21,6 +21,15 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.49.1: progresivas negativas hasta -0+200
+
+Cambio mínimo. No cambia las reglas de Firebase.
+
+- **El PK puede ser negativo** (lo que está antes del 0+000), hasta **-0+200**: se escribe «-0+050» o «-50» (también vale el signo menos o la raya que pone el autocorrector) y se ordena solo como -0+050. Más allá de -0+200 el campo lo avisa y no se guarda.
+- **Botón «±»** junto a cada PK del formulario: pone o quita el signo, porque el teclado numérico del celular no trae el menos.
+- Se ve con su signo en listas, fichas y Excel; el buscador encuentra un registro por un PK negativo de su tramo («-0+010»); en el perfil del Panel ese tramo entra en el dibujo y no cuenta como «fuera del frente».
+- Pruebas: `prueba69` (16 revisiones).
+
 ## Versión 1.49.0: subir el XML sin tropiezos (auditoría de la subida de LandXML)
 
 Cambio mediano. No cambia las reglas de Firebase. Sale de una auditoría con 36 XML de prueba (`pruebas/datos/xml-casos/`, ver su `LEEME.txt`).
