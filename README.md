@@ -21,6 +21,16 @@ Desde el 18/11/2026 la versión lleva tres números, **grande.mediano.mínimo** 
 
 `VERSION_APP` en `index.html` y `CACHE` en `sw.js` (`liberaciones-v1.43.1`) suben juntos; `pruebas/prueba12.js` espera el nombre de la caché.
 
+## Versión 1.49.2: entregar a Calidad «solo ubicación» (sin XML)
+
+Cambio mínimo, con **reglas de Firebase nuevas** (publicadas el 13/12/2026 antes que la app; solo amplían lo permitido).
+
+- En «Entregar a Calidad», cada liberación que dice «Falta XML» tiene el botón **«Solo ubicación (sin XML)»** (replanteos, ubicación de un pedestal o una caseta: no traen superficie). Marcada, la fila queda «✓ Solo ubicación · sin superficie XML» y se puede entregar; «Desmarcar» la devuelve a «Falta XML». En grupo, «Marcar las N que faltan como solo ubicación» las marca de una vez (y el mismo botón las desmarca). Si después llega el XML de una marcada, manda el XML.
+- Se guarda `xmlEntrega: [{ ubicacion: true, codigo }]`, sin superficie en el Modelo 2D; el historial dice «Solo ubicación (sin XML)» y la ficha lo muestra así (sin «Ver en el modelo»). Las de solo ubicación se pueden entregar sin señal, como cualquier cambio de estado.
+- El historial de una entrega en grupo anota ahora los archivos XML de cada liberación (antes cada una anotaba los de todo el grupo).
+- Reglas: la entrega sin XML solo pasa con un único elemento `{ ubicacion: true, codigo }` con código. Batería del emulador: 191 casos.
+- Pruebas: `prueba70` (30 revisiones).
+
 ## Versión 1.49.1: progresivas negativas hasta -0+200
 
 Cambio mínimo. No cambia las reglas de Firebase.
