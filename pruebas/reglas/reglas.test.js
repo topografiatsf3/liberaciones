@@ -197,6 +197,15 @@ async function caso(nombre, fn) { try { await fn(); ok++; console.log('OK   ', n
   await caso('flujo: gabinete entrega EN GRUPO (2 en un lote, cada una con su XML)', () => assertSucceeds(entrega(['G2', 'G3'], id => [X(id === 'G2' ? 'SKT-TOP-01006' : 'SKT-TOP-01007')])));
   await caso('flujo: gabinete entrega un dron con varios protocolos (un XML por código)', () => assertSucceeds(entrega('DR', [X('SKT-TOP-01101'), X('SKT-TOP-01102')])));
   await caso('flujo: gabinete entrega un registro SIN frente (la app deja supId vacío)', () => assertSucceeds(entrega('SF', [{ archivo: 'a.xml', superficie: 'SKT-TOP-01100', codigo: 'SKT-TOP-01100', supId: '', subId: '', grupo: '' }])));
+  // Solo ubicación (1.49.2): sin XML, un único elemento { ubicacion: true, codigo }; aunque el registro tenga frente
+  for (const id of ['U5a', 'U5b', 'U5c', 'U5d', 'U5e', 'U5f']) await sinReglas('liberaciones', id, { ...bF, estado: 'EP', numero: 'SKT-TOP-0' + (1300 + ['U5a', 'U5b', 'U5c', 'U5d', 'U5e', 'U5f'].indexOf(id)) });
+  await caso('flujo: gabinete entrega UNA como solo ubicación (sin XML, con frente)', () => assertSucceeds(entrega('U5a', [{ ubicacion: true, codigo: 'SKT-TOP-01300' }])));
+  await caso('flujo: gabinete entrega EN GRUPO una con XML y otra como solo ubicación', () => assertSucceeds(entrega(['U5b', 'U5c'], id => id === 'U5b' ? [X('SKT-TOP-01301')] : [{ ubicacion: true, codigo: 'SKT-TOP-01302' }])));
+  await caso('gabinete NO entrega como solo ubicación sin código', () => assertFails(entrega('U5d', [{ ubicacion: true, codigo: '' }])));
+  await caso('gabinete NO entrega con ubicacion: false y sin XML', () => assertFails(entrega('U5d', [{ ubicacion: false, codigo: 'SKT-TOP-01303' }])));
+  await caso('gabinete NO cuela un XML inventado junto a «ubicacion» (campos de más)', () => assertFails(entrega('U5e', [{ ubicacion: true, codigo: 'SKT-TOP-01304', archivo: 'x.xml' }])));
+  await caso('gabinete NO entrega «solo ubicación» con más de un elemento', () => assertFails(entrega('U5f', [{ ubicacion: true, codigo: 'SKT-TOP-01305' }, { ubicacion: true, codigo: 'SKT-TOP-01305' }])));
+  await caso('gabinete NO entrega sin xmlEntrega (como antes)', () => assertFails(entrega('U5f', [])));
   await caso('flujo: gabinete entrega desde una fila resumida (misma escritura, con carpeta y cargo)', () => assertSucceeds(paso(gab, 'gab', 'FR', { fechaEntrega: Timestamp.now(), numeroCargo: 'C-9', carpeta: 'https://x/y', xmlEntrega: [X('SKT-TOP-01103')] }, 'EC', 'EP')));
   await caso('flujo: gabinete pone carpeta en un entregado de antes (xmlEntrega viejo [{supId}])', () => assertSucceeds(updateDoc(lib('E1'), { carpeta: 'Nueva', editadoEn: serverTimestamp(), editadoPor: U.gab })));
   await caso('flujo: re-entrega: observar el en proceso, campo corrige, re-acepta con su código y entrega', async () => {

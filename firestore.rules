@@ -65,9 +65,12 @@ service cloud.firestore {
     // Entregar a Calidad exige el XML de la superficie (con el mismo código; la app lo revisa al subirlo).
     // El primero de la lista tiene que ser como los que arma la app: nombre del archivo y código de la superficie
     // y, si el registro tiene frente, la superficie guardada en el Modelo 2D (supId). Una lista inventada ([{}], ["x"]) no sirve.
+    // Sin XML solo se entrega lo marcado «solo ubicación»: un único elemento { ubicacion: true, codigo } (replanteos, ubicaciones).
     function entregaConXml() {
       let x = request.resource.data.get('xmlEntrega', []);
       return request.resource.data.get('estado', '') != 'EC' || resource.data.get('estado', '') in ['EC', 'VC']
+        || (x is list && x.size() == 1 && x[0] is map && x[0].keys().hasOnly(['ubicacion', 'codigo'])
+            && x[0].get('ubicacion', false) == true && x[0].get('codigo', '') is string && x[0].get('codigo', '') != '')
         || (x is list && x.size() > 0 && x[0] is map
             && x[0].get('archivo', '') is string && x[0].get('archivo', '') != ''
             && x[0].get('codigo', '') is string && x[0].get('codigo', '') != ''
